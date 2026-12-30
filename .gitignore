@@ -1,0 +1,17 @@
+/build*/
+/downloads/
+/sstate-cache/
+/tmp*/
+/layers/
+/config/local.conf
+/config/*.local.conf
+*.wic
+*.wic.bz2
+*.wic.bmap
+*.ext4
+*.ipk
+*.log
+.env
+*.pem
+*.key
+__pycache__/

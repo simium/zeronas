@@ -1,0 +1,5 @@
+layers/bitbake https://git.openembedded.org/bitbake 2.18 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
+layers/meta-openembedded https://git.openembedded.org/meta-openembedded wrynose c0fcd7cca3760ef24e087ac4a31b8f357cb204da
+layers/meta-raspberrypi https://git.yoctoproject.org/meta-raspberrypi wrynose 919588393f41b48cb6c5d832aa35e58a19b6762d
+layers/meta-yocto https://git.yoctoproject.org/meta-yocto wrynose e941c69844c28fc40c4f149251f7281207525abe
+layers/openembedded-core https://git.openembedded.org/openembedded-core wrynose 16a03ed6c2db2fa1d7edac4f288a74958a00eb9f
