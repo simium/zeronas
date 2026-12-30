@@ -15,6 +15,8 @@ Before Samba can be enabled, its services must depend on and be ordered
 after the mount, validate the intended device, stop on mount loss, and never
 expose or write to the underlying microSD directory. Authentication is
 mandatory, guest access is disabled, and SMB is not exposed to the Internet.
+The runtime configuration tool writes a managed fstab entry after verifying
+the attached ext4 USB device; its target validation remains pending.
 A future hotplug design will use udev/systemd activation rather than polling.
 
 Use one separate build multiconfig and share existing downloads and sstate.

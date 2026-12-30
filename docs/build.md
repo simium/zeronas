@@ -1,6 +1,7 @@
 # Integrate with an existing Yocto workspace
 
-This is a candidate build configuration, not a validated BitBake build.
+The initial ZeroNAS image has built and booted successfully. The additional
+network/storage recipes in PR #2 require a new local BitBake build.
 The reference checkout uses standalone BitBake and OpenEmbedded-Core,
 meta-yocto, meta-raspberrypi and meta-openembedded (meta-oe, meta-python,
 meta-networking). The exact checked-out revisions reported by the developer
@@ -62,18 +63,7 @@ Verify all package providers, image size, boot, Wi-Fi and SSH on the target.
 The planned minimum rootfs size is 1 GiB. Keep the original media and build
 until the new image is validated.
 
-## Prototype storage configuration
+## Provisioning
 
-On the target, obtain the intended ext4 filesystem UUID with blkid.
-With the volume unmounted, create /srv/nas and set its mode to 000.
-Add this entry once to /etc/fstab, replacing the placeholder with your
-actual UUID:
-
-```fstab
-UUID=<filesystem-uuid> /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s 0 2
-```
-
-Reload systemd and start srv-nas.mount. Verify the actual mounted device with
-/proc/mounts and blkid before writing. Do not mount by filesystem label alone
-or run any formatting commands. This is manual provisioning; a future
-recipe will implement it. Automatic hotplug activation is not yet included.
+See [network and storage provisioning](provisioning.md). No credentials or
+storage UUIDs are included in the image.

@@ -3,13 +3,15 @@
 A lightweight, headless Linux NAS for the original Raspberry Pi Zero W (ARMv6),
 built with Yocto Project 6.0 Wrynose.
 
-**Status:** bootstrap / 0.1.0-dev. The existing Poky image has been used to
-validate USB storage. The new ZeroNAS image has not yet been parsed, built or
-booted. No SMB service is included in this bootstrap.
+**Status:** 0.1.0-dev. The bootstrap image has built and booted on a Pi Zero W;
+Wi-Fi, DHCP and SSH public-key access were validated after manual provisioning.
+The new provisioning recipes require a fresh build and target validation.
+No SMB service is included.
 
 ## Start here
 
 - [Build integration](docs/build.md)
+- [Provisioning](docs/provisioning.md)
 - [Architecture and safety](docs/architecture.md)
 - [Hardware](docs/hardware.md)
 - [Recorded validation](docs/validation.md)
