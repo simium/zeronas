@@ -17,6 +17,7 @@ IMAGE_INSTALL:append = " \
     kernel-module-brcmfmac-cyw \
     kmod \
     iproute2 \
+    iproute2-ss \
     usbutils \
     util-linux-blkid \
     util-linux-lsblk \
@@ -26,7 +27,9 @@ IMAGE_INSTALL:append = " \
     iperf3 \
     rsync \
     smartmontools \
+    zeronas-network \
+    zeronas-storage \
 "
 
-# Samba and automatic mount configuration are intentionally deferred.
+# Samba and automatic hotplug activation are intentionally deferred.
 # Never bake in a storage UUID or credentials.

@@ -17,8 +17,8 @@ on raspberrypi0-wifi; **not** on the new ZeroNAS image.
 | USB insertion after boot | PASS: kernel detected storage |
 | Manual mount after insertion | PASS: marker retained |
 | Automatic hotplug mounting | Not implemented |
-| New ZeroNAS image | Not built or booted |
-| Samba, network throughput and service fail-closed behaviour | Not tested |
+| New ZeroNAS image | Outside this prototype test (see below) |
+| Samba, network throughput and service fail-closed behaviour | Not tested on Poky |
 
 ## Local I/O baseline
 
@@ -32,8 +32,8 @@ SanDisk Cruzer Facet, ext4, 128 MiB sequential operations:
 
 This is a preliminary check, not an endurance test or full media scan.
 The manual hotplug mount includes operator delay and is not an automatic
-mount latency measurement. The production HDD and network have no measured
-performance yet.
+mount latency measurement. The production HDD has no measured performance yet. Network results on
+ZeroNAS are recorded below.
 
 The USB drive enumerated at approximately 4.32 seconds and its partition
 appeared at 5.75 seconds during the failing boot, but userspace UUID
@@ -54,3 +54,30 @@ data. The optional switch requires root and drops system-wide filesystem
 caches; use it only on an idle development system. Without it, reads may be
 cached. Do not disconnect the drive while testing. The revised script has
 host-side syntax and argument tests only, not a target benchmark run.
+
+
+## ZeroNAS bootstrap image: December 30–31, 2026
+
+Developer reports confirm a successful BitBake build and boot of
+ZeroNAS 0.1.0-dev, Wrynose, ARMv6, Linux 6.18.33. Serial root login
+succeeded; systemctl --failed showed zero units. Root filesystem size
+was 1.2 GiB with about 1 GiB available. RAM was approximately 425 MiB total,
+28 MiB used and 364 MiB available before network services were configured.
+
+The external USB volume was detected and its ext4 UUID recognized, but not
+mounted by the bootstrap image. Wi-Fi authentication, DHCP IPv4 routing and
+SSH public-key authentication (BatchMode=yes) succeeded after private manual
+provisioning. A networkd configuration initially failed due to file
+permissions; correcting the directory to 0755 and the network file to 0644
+resolved it. The device clock initially differed from the host; dates here
+refer to the developer's session rather than the target's journal clock.
+
+| TCP direction | Recorded throughput | Duration | Evidence |
+| --- | ---: | ---: | --- |
+| Laptop to Pi | 54.7 Mbit/s (6.52 MiB/s) | 8.77 s | Sender, 236 retransmissions |
+| Pi to laptop | 43.3 Mbit/s (5.16 MiB/s) | 8.50 s | Receiver |
+
+Both runs were interrupted before the requested 30 seconds; the opposite
+endpoint summaries were unavailable. These are preliminary TCP figures,
+not measured SMB throughput. The revised provisioning recipes, automatic
+mount under the new image, and Samba have not yet been tested on hardware.

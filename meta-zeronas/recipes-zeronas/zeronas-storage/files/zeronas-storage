@@ -1,0 +1,75 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+usage() {
+    echo "Usage: zeronas-storage configure FILESYSTEM_UUID | render FILESYSTEM_UUID" >&2
+    exit 2
+}
+[ "$#" -eq 2 ] || usage
+action=$1
+uuid=$2
+printf '%s\n' "$uuid" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' || usage
+# Reject embedded line breaks as well as invalid syntax.
+[ "${#uuid}" -eq 36 ] || usage
+uuid=$(printf '%s' "$uuid" | tr 'A-F' 'a-f')
+
+# Pure transformation, useful for preview and host tests. Refuse to replace an
+# existing administrator-owned entry; only replace a single managed entry.
+render() {
+    awk -v uuid="$uuid" '
+        $1 !~ /^#/ && $2 == "/srv/nas" {
+            if (NF != 8 || $7 != "#" || $8 != "zeronas-managed" || ++seen > 1) {
+                conflict=1
+            }
+            next
+        }
+        { print }
+        END {
+            if (conflict) exit 1
+            print "UUID=" uuid " /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s 0 2 # zeronas-managed"
+        }
+    '
+}
+
+case "$action" in
+    render) render || fail "Conflicting /srv/nas fstab entry."; exit 0 ;;
+    configure) ;;
+    *) usage ;;
+esac
+
+[ "$(id -u)" -eq 0 ] || fail "Root required."
+[ -f /etc/fstab ] && [ ! -L /etc/fstab ] || fail "/etc/fstab is not a regular file."
+[ -d /srv/nas ] && [ ! -L /srv/nas ] || fail "/srv/nas is not a real directory."
+if awk '$5 == "/srv/nas" {found=1} END {exit !found}' /proc/self/mountinfo; then
+    fail "Stop users of the mount and unmount /srv/nas before provisioning."
+fi
+contents=$(ls -A /srv/nas) || fail "Cannot inspect underlying mount directory."
+[ -z "$contents" ] || fail "Underlying /srv/nas directory is not empty."
+
+# Require the explicitly selected volume to be present, ext4 and USB-backed.
+dev=$(readlink -f "/dev/disk/by-uuid/$uuid") || fail "Device not found."
+[ -b "$dev" ] || fail "UUID does not identify a block device."
+[ "$(blkid -s UUID -o value "$dev")" = "$uuid" ] || fail "UUID mismatch."
+[ "$(blkid -s TYPE -o value "$dev")" = ext4 ] || fail "Only ext4 is supported."
+udevadm info --query=property --name="$dev" | grep -qx 'ID_BUS=usb' ||
+    fail "Selected volume is not identified as USB storage."
+block_name=${dev##*/}
+devnum=$(cat "/sys/class/block/$block_name/dev") || fail "Cannot identify block device."
+if awk -v d="$devnum" '$3 == d {found=1} END {exit !found}' /proc/self/mountinfo; then
+    fail "Selected volume is already mounted in this namespace."
+fi
+
+tmp=$(mktemp /etc/.zeronas-fstab.XXXXXX)
+trap 'rm -f -- "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# Preserve original fstab permissions and ownership.
+cp -p /etc/fstab "$tmp"
+render < /etc/fstab > "$tmp" || fail "Conflicting /srv/nas fstab entry."
+chmod 000 /srv/nas
+mv -f -- "$tmp" /etc/fstab
+systemctl daemon-reload
+echo "Storage configured. To mount: systemctl start srv-nas.mount"
+echo "Verify the mounted UUID before writing. No disk has been formatted."

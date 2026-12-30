@@ -1,0 +1,52 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+
+[ "$#" -eq 1 ] || { echo "Usage: zeronas-wifi-setup COUNTRY_CODE" >&2; exit 2; }
+country=$1
+case "$country" in
+    [A-Z][A-Z]) ;;
+    *) echo "Use a two-letter uppercase country code." >&2; exit 2 ;;
+esac
+[ "$(id -u)" -eq 0 ] || { echo "Root required." >&2; exit 1; }
+[ -t 0 ] || { echo "Run interactively on the serial console." >&2; exit 1; }
+
+printf 'Wi-Fi SSID: '
+read -r ssid
+# wpa_passphrase prints the SSID in quotes; reject characters which need
+# additional escaping rather than risking an invalid configuration.
+case "$ssid" in
+    ''|*'"'*|*'\'*) echo "Empty or unsupported SSID." >&2; exit 1 ;;
+esac
+echo "Enter your Wi-Fi password:"
+# Keep stdin attached to the terminal on target. Never pass the password
+# as a command argument or print the generated configuration.
+if ! network=$(wpa_passphrase "$ssid"); then
+    echo "ERROR: Wi-Fi password processing failed." >&2
+    exit 1
+fi
+printf '%s\n' "$network" | grep -Eq '^[[:space:]]*psk=[0-9a-fA-F]{64}$' || {
+    echo "ERROR: No valid PSK was generated." >&2
+    exit 1
+}
+
+umask 077
+dir=/etc/wpa_supplicant
+mkdir -p "$dir"
+conf="$dir/wpa_supplicant-wlan0.conf"
+tmp=$(mktemp "$dir/.zeronas-wifi.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+{
+    printf 'country=%s\n' "$country"
+    printf 'ctrl_interface=/run/wpa_supplicant\nupdate_config=0\n\n'
+    printf '%s\n' "$network" | sed '/^[[:space:]]*#psk=/d'
+} > "$tmp"
+unset network
+chmod 600 "$tmp"
+mv -f -- "$tmp" "$conf"
+echo "Wi-Fi configuration saved. To activate from serial:"
+echo "  systemctl enable --now wpa_supplicant@wlan0.service"
+echo "  systemctl restart wpa_supplicant@wlan0.service"
+echo "  networkctl reload && networkctl reconfigure wlan0"
