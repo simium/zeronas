@@ -1,0 +1,4 @@
+# Copy to a dedicated build's conf/multiconfig/zeronas.conf.
+MACHINE = "raspberrypi0-wifi"
+DISTRO = "zeronas"
+TMPDIR .= "-${BB_CURRENT_MC}"
