@@ -1,4 +1,4 @@
-# Samba security update candidate (0.3.0-dev)
+# Samba security update (0.3.0-dev / 0.3.0)
 
 The developer reported that BitBake selects the pinned Wrynose
 `samba_4.23.11.bb` recipe. Upstream issued security releases
@@ -41,6 +41,12 @@ _Static_assert probe, preserving original attribution and upstream licensing.
 The rebased patch applied to the relevant 2.6.0 source files after the
 remaining upstream patches, both with and without the optional attr patch.
 These are source-subset checks, not a BitBake do_patch or compile result.
+
+The developer confirmed effective versions Samba 4.23.15, talloc 2.6.0,
+tevent 0.17.1 and TDB 1.4.15, and subsequently booted the 0.3.0-dev image
+with Samba 4.23.15 active. See [validation](validation.md) for authenticated
+SMB regression and reboot evidence. The exact final release image still
+needs validation; independent upstream signature verification was not reported.
 
 ## Build acceptance (laptop)
 

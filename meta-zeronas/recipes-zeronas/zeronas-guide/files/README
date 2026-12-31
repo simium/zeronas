@@ -11,13 +11,14 @@ explicitly labelled. Replace placeholders before running commands. Do not
 paste the entire document as a script: commands belong to separate tasks.
 
 Use a trusted, isolated development network and disposable test data. The
-Samba security update candidate requires build and target validation.
+Samba 4.23.15 passed basic SMB and reboot tests on 0.3.0-dev. Exact release
+image and full lifecycle validation remain pending.
 Do not forward SMB or SSH ports to the Internet. Keep backups off the NAS; one disk is not
 redundancy. Do not disconnect storage while mounted. No disk-formatting
 commands are provided. Do not publish passwords, private keys, derived Wi-Fi
 PSKs, Samba databases or unredacted diagnostic logs.
 
-QUICK START WITH OPERATOR AUTOMATION (CANDIDATE)
+QUICK START WITH OPERATOR AUTOMATION
 -----------------------------------------------
 On the laptop, from the ZeroNAS repository:
   python3 scripts/make-private-config.py
@@ -61,8 +62,9 @@ On the laptop, after setting NAS_IP and verifying SSH host fingerprints:
   scripts/zeronas-client.sh benchmark "$NAS_IP"
   scripts/zeronas-client.sh network "$NAS_IP"
 
-These wrappers are a new development candidate; manual procedures below
-remain the fallback and reference for detailed diagnostics.
+The Pi wrappers worked on 0.3.0-dev. Updated laptop SMB checks prompt once
+per invocation; exact release regression remains pending. Manual procedures
+below remain the fallback and reference for detailed diagnostics.
 
 1. FIRST BOOT AND SYSTEM STATUS (TARGET)
 --------------------------------------

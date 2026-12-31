@@ -14,9 +14,9 @@ See [validation evidence](validation.md) and [development release notes](release
 
 ## Next milestones (proposed development sequence)
 
-1. 0.3.0-dev: Samba security update candidate; validate the build, authentication,
-   transfer integrity and storage/service lifecycle on the existing USB flash drive.
-   Close automatic hotplug, wrong-volume, graceful stop and negative access tests.
+1. 0.3.0: consolidate validated development functionality from 0.3.0-dev,
+   validate the exact release image, updated client tools and graceful stop/start.
+   Continue automatic hotplug, wrong-volume and missing-volume regression tests.
 2. 0.4.0-dev: rsync, scheduled backup, integrity and recovery workflows using the
    current USB storage. No new hardware is required for these software tasks.
 3. Hardware qualification: WD My Passport with an appropriate externally powered

@@ -1,9 +1,10 @@
 # Operator automation
 
 The new `zeronas-admin` tool calls the same storage and SMB guards as the
-manual operator guide. Its implementation and host tests do not establish
-BitBake or target validation. Do not use it to configure a real data disk
-until the security update and lifecycle tests pass.
+manual operator guide. The developer reported working provisioning and
+confirmed authenticated SMB, transfer integrity and reboot on 0.3.0-dev.
+Exact release image and full lifecycle tests are pending. Use disposable
+test storage until the remaining acceptance checks pass.
 
 ## 1. Prepare private configuration on the laptop
 
@@ -114,11 +115,17 @@ scripts/zeronas-client.sh check "$NAS_IP"
 scripts/zeronas-client.sh benchmark "$NAS_IP"
 ```
 
-The SMB commands prompt interactively; the benchmark uses random disposable
+The SMB commands prompt once per execution and pass the password through
+an inherited pipe using smbclient PASSWD_FD (only the descriptor number
+is exported). No password file or command-line password is used. See
+https://www.samba.org/samba/docs/current/man-html/smbclient.1.html.
+The benchmark uses random disposable
 128 MiB data, confirms the remote filename with the operator, compares data
 and deletes only the generated remote file after a successful comparison.
-The local files are retained. The negative test must fail with an access
-denial, not a network error; test invalid credentials separately.
+The local files are retained. The negative test requires an explicit access
+or logon denial and fails on network errors or successful anonymous listing.
+Test other invalid credentials separately. These updated client wrappers
+have host mock tests; real client regression remains pending.
 
 For the network benchmark, start `zeronas-admin network-test` on the Pi
 and `scripts/zeronas-client.sh network "$NAS_IP"` on the laptop. Stop the

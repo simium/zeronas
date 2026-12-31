@@ -34,8 +34,9 @@ logs and use `systemctl start srv-nas.mount` after resolving the cause.
 
 This mechanism identifies volumes by UUID, not a cryptographic disk identity.
 Do not connect two volumes with duplicate/cloned filesystem UUIDs. The
-operating system and root account remain trusted. The Samba security update candidate in 0.3.0-dev remains unvalidated; use isolated development hardware and
-only disposable data.
+operating system and root account remain trusted. The 0.3.0-dev image passed a normal reboot with attached storage; this does
+not prove hotplug event recovery or loss handling. Use isolated development
+hardware and only disposable data.
 
 ## Target acceptance checks
 
@@ -44,7 +45,7 @@ volume and serial access; never disconnect mounted production storage.
 
 1. Build `mc:zeronas:zeronas-image`, check the manifest, flash a spare
    microSD and boot with the intended USB attached. Verify `VERSION_ID` is
-   `0.2.0-dev` or the later `0.3.0-dev` candidate, as appropriate. Provision Wi-Fi, storage and Samba as in the guides. The first
+   `0.2.0-dev`, `0.3.0-dev`, or `0.3.0`, as appropriate. Provision Wi-Fi, storage and Samba as in the guides. The first
    mount is manual. Check the installed rule, service and helper:
 
    ```sh

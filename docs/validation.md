@@ -211,3 +211,48 @@ and udevadm verify also succeeded (host systemd/udev 257). No real device operat
 by those tests. The 0.2.0-dev BitBake build, cold boot, real event dispatch,
 automatic recovery, unmount and runtime-loss behaviour remain unverified.
 See [hotplug acceptance checks](hotplug.md).
+
+## PRs #8–#9: security update and operator automation (0.3.0-dev)
+
+Developer evidence, 31 December 2026, original Pi Zero W with SanDisk
+32 GB USB flash drive (29.2 GiB usable ext4 filesystem):
+
+- BitBake effective versions: Samba 4.23.15, libtalloc 2.6.0, libtevent
+  0.17.1 and libtdb 1.4.15. The rebuilt image booted and reported
+  ZeroNAS 0.3.0-dev and Samba 4.23.15.
+- Developer reported private configuration and automated provisioning
+  working; status output showed the expected read/write USB mount,
+  enabled/active Samba bound to loopback and WLAN, Wi-Fi DHCP and
+  zero failed systemd units.
+- Authenticated share enumeration and listing succeeded. The SMB1-disabled
+  message was displayed. Anonymous session setup could succeed but the
+  data tree connect was rejected with NT_STATUS_ACCESS_DENIED. Wrong
+  password attempts returned NT_STATUS_LOGON_FAILURE, and correct
+  credentials subsequently succeeded.
+- A 128 MiB randomized SMB upload/download round trip succeeded. Uploaded
+  and downloaded SHA-256 values matched
+  `16b1405808122472ec64343d326678f7016760262f5b48ac5e7f138703d00717`;
+  byte comparison reported Integrity: PASS. The test requested deletion
+  of the generated remote file, with no error reported.
+- A fresh serial login and status after reboot showed the mounted USB disk,
+  29.2 GiB total, 256 MiB used, 28.9 GiB available, active/enabled Samba
+  4.23.15, WLAN IPv4 via DHCP, no failed units and 367788 KiB available
+  of 435456 KiB RAM; no swap.
+
+| SMB round trip | 4.23.11 previous rebuilt prototype | 4.23.15 |
+| --- | ---: | ---: |
+| Upload client rate | 3853.5 kB/s | 3832.1 kB/s |
+| Download client rate | 3603.2 kB/s | 3649.4 kB/s |
+| Approximate upload MiB/s | 3.76 | 3.74 |
+| Approximate download MiB/s | 3.52 | 3.56 |
+| Byte and hash integrity | PASS | PASS |
+
+These are single end-to-end trials with approximate binary unit conversions,
+not cache-controlled or repeated physical-disk benchmarks. They show no
+evident regression in the measured trial, not statistical equivalence.
+The successful cold boot does not by itself establish the hotplug event path.
+Explicit graceful stop/start output, wrong-volume and missing-volume
+regression, runtime disconnect/reconnection, SSH key login on the latest
+image, HDD qualification and endurance/security review remain open.
+The 0.3.0 release preparation changes the version and laptop scripts; it
+has 53 passing host tests, not a new BitBake or physical-device result.

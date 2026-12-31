@@ -8,8 +8,10 @@ matrix tests remain outstanding. Samba must remain disabled until explicit
 provisioning. The earlier development build used the pinned 4.23.11
 recipe. The 0.3.0-dev candidate updates Samba to 4.23.15 and talloc to
 2.6.0 using distro-specific appends; see [security update](security-update.md).
-The update still requires BitBake and target validation before exposing real data. Only test on an isolated trusted development
-network. See https://www.samba.org/samba/security/.
+The developer booted the updated image and verified authentication, anonymous
+share denial, 128 MiB transfer integrity and reboot persistence. Full storage
+lifecycle, exact release image validation and production security review remain
+open. Only test on an isolated trusted development network. See https://www.samba.org/samba/security/.
 
 ## Build and inspect
 
