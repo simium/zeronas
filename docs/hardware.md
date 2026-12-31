@@ -1,7 +1,8 @@
 # Hardware
 
 - Original Raspberry Pi Zero W v1.1 (ARMv6, 512 MB nominal RAM).
-- 4 GB microSD; original root filesystem measured 235.7 MiB.
+- 4 GB microSD; original root filesystem measured 235.7 MiB, rebuilt ZeroNAS
+  development root filesystem reported approximately 1.2 GiB.
 - 3.3 V TTL serial console, 115200 baud, 8N1; cross TX/RX and connect
   ground only. Power the Pi independently.
 - Micro-USB OTG adapter into the USB data port.

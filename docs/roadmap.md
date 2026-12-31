@@ -1,15 +1,26 @@
 # Roadmap
 
-1. Bootstrap: layer, pinned revisions, candidate distro/image, documentation,
-   storage benchmark and host checks.
-2. Validate local BitBake parsing and image build; boot on spare microSD;
-   provision Wi-Fi and administrative access safely.
-3. Runtime UUID-based storage configuration and automatic hotplug activation.
-4. Authenticated SMB2/3 with fail-closed mount dependencies and negative tests.
-5. Network and SMB benchmarks, disk health monitoring, backup workflow.
-6. Lightweight administration interface and production HDD validation.
+## Validated development prototype (0.1.0-dev)
 
-PR #4 addresses runtime compatibility issues found during initial Samba setup;
-automatic hotplug activation remains a separate future milestone.
+- [x] Bootstrap layer, original-code MIT license, pinned upstream revisions.
+- [x] BitBake build and boot on original Pi Zero W.
+- [x] Wi-Fi, DHCP and administrative SSH public-key access on development images.
+- [x] Explicit UUID-based ext4 storage configuration and mounting.
+- [x] Authenticated SMB file transfers and 128 MiB integrity and throughput tests.
+- [x] Automatic Wi-Fi, storage and Samba startup across reboot.
+- [x] Safe boot with the external storage absent.
+
+See [validation evidence](validation.md) and [development release notes](releases/v0.1.0-dev.md).
+
+## Next milestones
+
+1. Close the manual reconnection and graceful mount-stop lifecycle tests;
+   verify wrong-volume rejection and explicit anonymous/invalid-user tests.
+2. Resolve the Samba security update requirement before production use.
+3. Implement and validate UUID-gated automatic hotplug activation and
+   recovery, including safe service stop on device loss.
+4. Test the WD My Passport with appropriate external USB power; add disk
+   health checks, longer transfer tests and backup workflows.
+5. Lightweight administration interface.
 
 No future milestone is considered complete until supported by actual tests.

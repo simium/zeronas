@@ -163,3 +163,39 @@ cleanup was requested with smbclient del; no error was reported.
 
 PR #4 clean build, fresh-image verification and reboot/failure lifecycle
 validation remain pending.
+
+## Rebuilt PR #4 image: December 31, 2026
+
+The developer reported a completed BitBake build and new microSD flash, then
+successful authenticated transfers using the same development hardware. No
+manual script modifications were reported for this rebuilt image. Detailed
+BitBake task counts and standalone USB helper output were not supplied.
+
+| Test | Result |
+| --- | --- |
+| 128 MiB SMB upload | 3853.5 client-reported kB/s (~3.76 MiB/s) |
+| 128 MiB SMB download | 3603.2 client-reported KiloBytes/sec (~3.52 MiB/s) |
+| SHA-256 | Both files: `794f7e994fe1a6215656fcf62951bcbb781804ef43c9c49395e204bd922c5343` |
+| Byte comparison | PASS |
+| Reboot with intended storage | System running, zero failed units |
+| Storage mount after reboot | Active, 29.2 GiB filesystem, marker retained |
+| Samba after reboot | Enabled and active; TCP 445 on loopback and WLAN |
+| Wi-Fi, DHCP after reboot | Active, IPv4 address assigned |
+| Persistent credentials and data | Authenticated share listing, original 134217728-byte test file present |
+| Boot without external storage | System running, zero failed units, WLAN available |
+| Missing-storage mount and Samba | Both inactive; no TCP 445 listener |
+| Underlying mountpoint | Mode 000, empty; no fallback data directory |
+
+A download attempt failed with NT_STATUS_LOGON_FAILURE, then a later attempt
+succeeded; the cause was not established. The integrity test is a single
+round trip, not a sustained workload or cache-controlled benchmark. Reported
+idle memory after reboot with storage was 435456 KiB total, 367248 KiB
+available and no swap; rootfs without storage was about 1.2 GiB with
+212.4 MiB used. On absent-storage boot the mount and SMB start jobs failed
+their dependency as intended, without leaving failed units.
+
+The developer accepted this version as a development prototype. No explicit
+result was supplied for subsequent manual storage reconnection, graceful
+mount stop, abrupt mount loss, wrong-volume rejection or the authentication
+negative-test matrix. Those tests remain open. No production HDD tests,
+security remediation or long-term endurance validation are claimed.
