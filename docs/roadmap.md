@@ -12,7 +12,7 @@
 
 See [validation evidence](validation.md) and [development release notes](releases/v0.1.0-dev.md).
 
-## Next milestones
+## Next milestones (proposed development sequence)
 
 1. Close the manual reconnection and graceful mount-stop lifecycle tests;
    verify wrong-volume rejection and explicit anonymous/invalid-user tests.
@@ -20,8 +20,14 @@ See [validation evidence](validation.md) and [development release notes](release
 3. Validate the 0.2.0-dev UUID-gated automatic hotplug candidate on hardware,
    including safe service stop on device loss (implementation and host tests
    complete, target testing pending).
-4. Test the WD My Passport with appropriate external USB power; add disk
-   health checks, longer transfer tests and backup workflows.
-5. Lightweight administration interface.
+4. 0.2.1-dev: operational hardening, offline operator guide installed on
+   the device, lifecycle verification and security remediation.
+5. 0.3.0-dev: WD My Passport with appropriate external USB power, SMART
+   monitoring and extended transfer tests.
+6. 0.4.0-dev: rsync, scheduled backup, integrity and recovery workflows.
+7. 0.5.0-dev: lightweight administration interface.
+8. 0.6.0-dev: multiple users, share management and access permissions.
+9. 0.9.0: release candidate; endurance, power-loss and security review.
+10. 1.0.0: stable release only after acceptance criteria are met.
 
 No future milestone is considered complete until supported by actual tests.

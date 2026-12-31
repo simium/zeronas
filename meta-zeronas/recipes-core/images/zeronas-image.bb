@@ -30,6 +30,7 @@ IMAGE_INSTALL:append = " \
     zeronas-network \
     zeronas-storage \
     zeronas-samba \
+    zeronas-guide \
 "
 
 # Samba starts only after explicit provisioning. Hotplug requests the configured mount only.
