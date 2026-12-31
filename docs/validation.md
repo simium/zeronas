@@ -256,3 +256,17 @@ regression, runtime disconnect/reconnection, SSH key login on the latest
 image, HDD qualification and endurance/security review remain open.
 The 0.3.0 release preparation changes the version and laptop scripts; it
 has 53 passing host tests, not a new BitBake or physical-device result.
+
+
+## Client credential follow-up
+
+With the PR #10 laptop script the developer reported successful SMB share
+enumeration and listing and explicit anonymous data-share denial. The actual
+smbclient printed repeated "Error reading password from file descriptor 3:
+empty password" messages with the single-read pipe. The follow-up replaces
+PASSWD_FD with a reopenable Linux memfd accessed through PASSWD_FILE.
+55 host tests pass, including mock clients that open/read the credential
+three times per invocation and verify no password in argv/environment,
+and an anonymous mock that receives no credential. Actual smbclient warning
+elimination and transfer regression remain pending; no Pi-side software,
+version or build configuration changed in this follow-up.

@@ -17,11 +17,15 @@ if "-N" in sys.argv:
     assert not any(key in os.environ for key in ("PASSWD", "PASSWD_FILE", "PASSWD_FD"))
     print(os.environ["MOCK_ANON"])
     sys.exit(0 if os.environ["MOCK_ANON"] == "anonymous succeeded" else 1)
-assert os.environ["PASSWD_FD"] == "3"
-assert "PASSWD" not in os.environ and "PASSWD_FILE" not in os.environ
+assert "PASSWD_FD" not in os.environ and "PASSWD" not in os.environ
+path = os.environ["PASSWD_FILE"]
+assert path.startswith("/proc/self/fd/")
+assert os.stat(path).st_mode & 0o777 == 0o600
 assert "fake-SMB-password=only-test" not in " ".join(sys.argv)
 assert "fake-SMB-password=only-test" not in str(os.environ)
-assert os.read(3, 4096) == b"fake-SMB-password=only-test\\n"
+for _ in range(3):
+    with open(path, "rb") as handle:
+        assert handle.read() == b"fake-SMB-password=only-test\\n"
 print("authenticated mock")
 """
 
@@ -47,7 +51,7 @@ class ClientTests(unittest.TestCase):
                 os.close(master)
                 os.close(slave)
 
-    def test_password_pipe_and_denial(self):
+    def test_reopenable_password_and_denial(self):
         result = self.run_check("tree connect failed: NT_STATUS_ACCESS_DENIED")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.count("authenticated mock"), 2)
@@ -63,6 +67,28 @@ class ClientTests(unittest.TestCase):
         result = self.run_check("anonymous succeeded")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("access succeeded", result.stderr)
+
+    def test_helper_rejects_empty_or_multiline_input(self):
+        helper = ROOT / "scripts/smbclient-private.py"
+        for data in ("", "\n", "one\ntwo\n"):
+            result = subprocess.run(
+                ["python3", str(helper), "-L", "test-nas"],
+                input=data, capture_output=True, text=True, timeout=5,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("one nonempty password line", result.stderr)
+
+    def test_helper_exec_error_is_redacted(self):
+        helper = ROOT / "scripts/smbclient-private.py"
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [os.sys.executable, str(helper), "-L", "test-nas"],
+                input=FAKE + "\n", capture_output=True, text=True, timeout=5,
+                env={**os.environ, "PATH": directory},
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn(FAKE, result.stderr + result.stdout)
+            self.assertIn("Cannot execute smbclient", result.stderr)
 
     def test_safe_password_errors(self):
         for password, confirm, message in (

@@ -115,17 +115,21 @@ scripts/zeronas-client.sh check "$NAS_IP"
 scripts/zeronas-client.sh benchmark "$NAS_IP"
 ```
 
-The SMB commands prompt once per execution and pass the password through
-an inherited pipe using smbclient PASSWD_FD (only the descriptor number
-is exported). No password file or command-line password is used. See
+The SMB commands prompt once per execution. The wrapper supplies each
+smbclient invocation with a reopenable Linux memfd (an anonymous file
+descriptor) via PASSWD_FILE=/proc/self/fd/N. No named password file,
+command-line password or password-valued environment variable is used.
+The descriptor closes when smbclient exits. This requires Python 3 on
+Linux with memfd_create and /proc; the client may re-read the credential.
+See
 https://www.samba.org/samba/docs/current/man-html/smbclient.1.html.
 The benchmark uses random disposable
 128 MiB data, confirms the remote filename with the operator, compares data
 and deletes only the generated remote file after a successful comparison.
 The local files are retained. The negative test requires an explicit access
 or logon denial and fails on network errors or successful anonymous listing.
-Test other invalid credentials separately. These updated client wrappers
-have host mock tests; real client regression remains pending.
+Test other invalid credentials separately. These updated client wrappers have host mock tests including multiple
+opens of the credential; real client regression remains pending.
 
 For the network benchmark, start `zeronas-admin network-test` on the Pi
 and `scripts/zeronas-client.sh network "$NAS_IP"` on the laptop. Stop the
