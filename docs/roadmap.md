@@ -17,8 +17,9 @@ See [validation evidence](validation.md) and [development release notes](release
 1. Close the manual reconnection and graceful mount-stop lifecycle tests;
    verify wrong-volume rejection and explicit anonymous/invalid-user tests.
 2. Resolve the Samba security update requirement before production use.
-3. Implement and validate UUID-gated automatic hotplug activation and
-   recovery, including safe service stop on device loss.
+3. Validate the 0.2.0-dev UUID-gated automatic hotplug candidate on hardware,
+   including safe service stop on device loss (implementation and host tests
+   complete, target testing pending).
 4. Test the WD My Passport with appropriate external USB power; add disk
    health checks, longer transfer tests and backup workflows.
 5. Lightweight administration interface.

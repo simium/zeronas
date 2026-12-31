@@ -3,11 +3,12 @@
 A lightweight, headless Linux NAS for the original Raspberry Pi Zero W (ARMv6),
 built with Yocto Project 6.0 Wrynose.
 
-**Status:** 0.1.0-dev, functional development prototype. The rebuilt image
-has demonstrated authenticated SMB transfers, byte-for-byte data integrity,
+**Status:** 0.2.0-dev, automatic USB hotplug candidate (host-tested only).
+The previous 0.1.0-dev rebuilt image has demonstrated authenticated SMB transfers, byte-for-byte data integrity,
 automatic Wi-Fi/storage/Samba startup across reboot, and safe boot without
-external storage on the original Pi Zero W. Manual recovery after reconnection,
-graceful unmount lifecycle and production readiness remain open.
+external storage on the original Pi Zero W. Automatic recovery after
+reconnection, graceful unmount lifecycle and production readiness require
+target validation.
 Use disposable test data on an isolated development network until the
 [Samba security update requirement](docs/samba.md) is resolved.
 
@@ -21,6 +22,7 @@ Use disposable test data on an isolated development network until the
 - [Recorded validation](docs/validation.md)
 - [Roadmap](docs/roadmap.md)
 - [Development release notes](docs/releases/v0.1.0-dev.md)
+- [Hotplug design and target acceptance checks](docs/hotplug.md)
 
 Run the host-side checks with:
 

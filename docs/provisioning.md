@@ -59,9 +59,11 @@ For a fresh image without configured storage, no mount is attempted. With
 configured storage absent, boot proceeded normally after the optional mount
 job failed its dependency: the mount and Samba remained inactive and the
 underlying mode-000 directory was empty. Wi-Fi remained available. Manual
-mount after reconnection is the intended recovery procedure, but its full
-SMB lifecycle on the rebuilt image remains to be verified. Automatic hotplug
-activation remains separate work; see the Samba-specific guide.
+mount after reconnection remains the fallback procedure. The 0.2.0-dev
+image adds UUID-gated automatic hotplug activation, still pending target
+validation. An already attached disk is not automatically re-triggered by
+configuration; use the explicit initial mount command above. See
+[hotplug design and acceptance checks](hotplug.md).
 
 If migrating a manual /srv/nas fstab entry, back up /etc/fstab, unmount the
 volume, and remove only that manual entry before invoking the tool.

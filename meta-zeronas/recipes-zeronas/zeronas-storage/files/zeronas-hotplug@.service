@@ -1,0 +1,10 @@
+[Unit]
+Description=ZeroNAS storage arrival (%I)
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+Environment=PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/env zeronas-hotplug %i
+TimeoutStartSec=15s

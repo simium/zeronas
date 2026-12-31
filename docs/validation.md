@@ -199,3 +199,15 @@ result was supplied for subsequent manual storage reconnection, graceful
 mount stop, abrupt mount loss, wrong-volume rejection or the authentication
 negative-test matrix. Those tests remain open. No production HDD tests,
 security remediation or long-term endurance validation are claimed.
+
+## PR #6 automatic hotplug candidate (0.2.0-dev)
+
+The 0.1.0-dev evidence above remains the hardware baseline. The candidate
+adds a udev rule, short-lived systemd template and shared managed-fstab
+parser. On the host, 37 unittest tests pass, including seven new checks
+covering matching and rejected events using simulated OS boundaries, strict
+managed configuration and unit/rule wiring. Host systemd-analyze verify
+and udevadm verify also succeeded (host systemd/udev 257). No real device operations were executed
+by those tests. The 0.2.0-dev BitBake build, cold boot, real event dispatch,
+automatic recovery, unmount and runtime-loss behaviour remain unverified.
+See [hotplug acceptance checks](hotplug.md).

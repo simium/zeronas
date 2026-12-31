@@ -32,5 +32,5 @@ IMAGE_INSTALL:append = " \
     zeronas-samba \
 "
 
-# Samba starts only after explicit provisioning. Automatic hotplug is deferred.
+# Samba starts only after explicit provisioning. Hotplug requests the configured mount only.
 # Never bake in a storage UUID or credentials.

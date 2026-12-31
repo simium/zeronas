@@ -1,5 +1,6 @@
 """Host-only checks of Samba provisioning parsing and service configuration."""
 import configparser
+import os
 from pathlib import Path
 import subprocess
 import unittest
@@ -7,13 +8,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ROOT / "meta-zeronas/recipes-zeronas/zeronas-samba/files"
 SCRIPT = FILES / "zeronas-samba"
+DEVICE_FILES = FILES.parent.parent / "zeronas-storage/files"
 UUID = "12345678-1234-1234-1234-123456789abc"
 ENTRY = f"UUID={UUID} /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s,x-systemd.device-bound 0 2 # zeronas-managed\n"
 
 
 def parse(data):
     return subprocess.run(["sh", str(SCRIPT), "configured-uuid"],
-                          input=data, capture_output=True, text=True)
+                          input=data, capture_output=True, text=True,
+                          env={**os.environ, "PATH": str(DEVICE_FILES) + os.pathsep + os.environ["PATH"]})
 
 
 class SambaTests(unittest.TestCase):
