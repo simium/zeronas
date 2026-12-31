@@ -41,7 +41,7 @@ class SecurityUpdateTests(unittest.TestCase):
         self.assertIn("Checking for _Static_assert", patch.read_text())
 
     def test_candidate_version_and_documentation(self):
-        self.assertIn('DISTRO_VERSION = "0.3.0-dev"',
+        self.assertIn('DISTRO_VERSION = "0.3.0"',
                       (LAYER / "conf/distro/zeronas.conf").read_text())
         doc = (ROOT / "docs/security-update.md").read_text()
         for path in (SAMBA, TALLOC):
