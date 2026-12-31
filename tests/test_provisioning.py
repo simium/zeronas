@@ -9,7 +9,7 @@ WIFI = ROOT / "meta-zeronas/recipes-zeronas/zeronas-network/files/zeronas-wifi-s
 UUID = "12345678-1234-1234-1234-123456789abc"
 OTHER = "abcdef01-2345-6789-abcd-ef0123456789"
 BASE = "# test\n/dev/root / ext4 defaults 1 1\n"
-ENTRY = f"UUID={UUID} /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s 0 2 # zeronas-managed\n"
+ENTRY = f"UUID={UUID} /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s,x-systemd.device-bound 0 2 # zeronas-managed\n"
 
 
 def invoke(script, args, data=""):

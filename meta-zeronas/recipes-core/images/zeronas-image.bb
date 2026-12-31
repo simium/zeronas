@@ -29,7 +29,8 @@ IMAGE_INSTALL:append = " \
     smartmontools \
     zeronas-network \
     zeronas-storage \
+    zeronas-samba \
 "
 
-# Samba and automatic hotplug activation are intentionally deferred.
+# Samba starts only after explicit provisioning. Automatic hotplug is deferred.
 # Never bake in a storage UUID or credentials.

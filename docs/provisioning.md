@@ -50,7 +50,7 @@ df -h /srv/nas
 
 Replace YOUR_EXT4_UUID with the actual filesystem UUID. The command modifies
 /etc/fstab atomically, retaining its original permissions, and adds a managed
-entry with nofail, noatime, a 60-second timeout and filesystem check pass 2.
+entry with nofail, noatime, a 60-second timeout, an explicit dependency on the backing device, and filesystem check pass 2.
 Repeated provisioning replaces its own entry; unrelated lines are preserved.
 The mountpoint is restricted to mode 000 when unmounted. This is not a
 restriction on root and is not sufficient to make future Samba safe.
@@ -59,7 +59,7 @@ For a fresh image without configured storage, no mount is attempted. With
 configured storage absent, the boot is expected to proceed while the
 optional mount job waits; this needs target verification. Hotplug detection
 followed by manual mount remains the supported approach for now. Automatic
-hotplug activation and fail-closed Samba dependencies are separate work.
+hotplug activation remains separate work; see the Samba-specific guide.
 
 If migrating a manual /srv/nas fstab entry, back up /etc/fstab, unmount the
 volume, and remove only that manual entry before invoking the tool.

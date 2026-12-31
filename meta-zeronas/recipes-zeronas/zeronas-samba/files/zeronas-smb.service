@@ -1,0 +1,17 @@
+[Unit]
+Description=ZeroNAS authenticated SMB file sharing
+BindsTo=srv-nas.mount
+After=srv-nas.mount network-online.target
+Wants=network-online.target
+ConditionPathIsMountPoint=/srv/nas
+
+[Service]
+Type=simple
+RuntimeDirectory=zeronas-samba
+RuntimeDirectoryMode=0700
+ExecStartPre=/usr/sbin/zeronas-samba check
+ExecStart=/usr/sbin/smbd --foreground --no-process-group --configfile=/etc/zeronas/smb.conf
+KillMode=control-group
+
+[Install]
+WantedBy=srv-nas.mount

@@ -81,3 +81,22 @@ Both runs were interrupted before the requested 30 seconds; the opposite
 endpoint summaries were unavailable. These are preliminary TCP figures,
 not measured SMB throughput. The revised provisioning recipes, automatic
 mount under the new image, and Samba have not yet been tested on hardware.
+
+
+## PR #2 image build and storage
+
+Developer reports confirm successful target image compilation (5,114
+attempted tasks, 5,064 reused, no failures). Manifest included
+zeronas-network 0.1, zeronas-storage 0.1, iproute2-ss 6.19.0.
+On the updated image srv-nas.mount was active, /dev/sda1 was mounted
+at /srv/nas with 29.2 GiB available, and the original marker survived.
+Automatic mount after a reboot, missing-device lifecycle of this updated
+image and repeated SSH provisioning remain to be confirmed.
+
+## PR #3 candidate
+
+The developer confirmed the pinned Samba 4.23.11 recipe is available with
+systemd and PAM enabled by the distro. Stock systemd services in samba-base
+are nmb.service, smb.service and samba-bgqd.service; winbind and ctdb have
+their own packages. The new package and service lifecycle are not yet built
+or tested on target. See the Samba-specific acceptance tests.
