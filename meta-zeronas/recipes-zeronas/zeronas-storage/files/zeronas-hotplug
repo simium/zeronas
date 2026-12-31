@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Invoked in a short-lived systemd service, never in the udev worker.
+set -eu
+
+ignore() { echo "ZeroNAS hotplug: $*"; exit 0; }
+usage() { echo "Usage: zeronas-hotplug KERNEL_BLOCK_NAME" >&2; exit 2; }
+[ "$#" -eq 1 ] || usage
+name=$1
+# The USB mass-storage stack on the supported Pi exports sd block names.
+# Limit the accepted instance names so /dev paths cannot be injected.
+printf '%s\n' "$name" | grep -Eq '^sd[a-z]+[0-9]*$' || usage
+case "$name" in *[!a-z0-9]*) usage ;; esac
+[ "$(id -u)" -eq 0 ] || usage
+
+uuid=$(zeronas-device hotplug-uuid < /etc/fstab) || ignore "no valid managed storage configuration"
+expected=$(readlink -f "/dev/disk/by-uuid/$uuid") || ignore "configured device absent"
+dev=/dev/$name
+[ -b "$dev" ] && [ "$expected" = "$dev" ] || ignore "event is not the configured block device"
+[ "$(blkid -s UUID -o value "$dev")" = "$uuid" ] || ignore "UUID mismatch"
+[ "$(blkid -s TYPE -o value "$dev")" = ext4 ] || ignore "not ext4"
+zeronas-device usb "$dev" || ignore "not USB-backed"
+devnum=$(cat "/sys/class/block/$name/dev") || ignore "cannot identify block device"
+zeronas-device number "$devnum" >/dev/null || ignore "invalid block device number"
+
+# An already mounted path is left alone (including a manual or wrong mount).
+# Never start Samba directly, and never write any data to this directory.
+[ ! -L /srv/nas ] && [ -d /srv/nas ] || ignore "mountpoint unavailable"
+mount_state=$(awk -v d="$devnum" '$5 == "/srv/nas" || $3 == d {found=1} END {print (found ? "mounted" : "unmounted")}' /proc/self/mountinfo) || ignore "cannot read mount state"
+[ "$mount_state" = unmounted ] || ignore "mountpoint or selected device already mounted"
+mode=$(stat -c '%a' /srv/nas) || ignore "cannot inspect mountpoint mode"
+[ "$mode" -eq 0 ] || ignore "underlying mountpoint is not protected"
+contents=$(ls -A /srv/nas) || ignore "cannot inspect mountpoint contents"
+[ -z "$contents" ] || ignore "underlying mountpoint is not empty"
+
+# Let the generated mount unit perform checks and the existing mount-bound
+# service dependency activate Samba only if it was explicitly enabled.
+# Avoid waiting inside an event service for another systemd transaction.
+systemctl --no-block start srv-nas.mount
+echo "ZeroNAS hotplug: requested configured storage mount"

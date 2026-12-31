@@ -91,4 +91,5 @@ is not guaranteed to be clean; the device binding and service dependency
 are intended to stop the server but must be verified on a sacrificial
 development disk, not production data. The mountpoint permission and lack
 of a fallback data directory are defense in depth, not a sandbox against
-host root. Automatic hotplug activation is deferred.
+host root. The 0.2.0-dev candidate adds [automatic hotplug activation](hotplug.md);
+its real-device lifecycle remains to be verified.

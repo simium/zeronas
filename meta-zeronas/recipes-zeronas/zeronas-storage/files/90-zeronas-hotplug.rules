@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Run after standard persistent-storage rules populate ID_FS_TYPE.
+# No UUID is baked into the image; the service checks the managed fstab entry.
+ACTION=="add|change", SUBSYSTEM=="block", SUBSYSTEMS=="usb", KERNEL=="sd*", ENV{ID_FS_TYPE}=="ext4", TAG+="systemd", ENV{SYSTEMD_WANTS}+="zeronas-hotplug@%k.service"

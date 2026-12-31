@@ -22,7 +22,13 @@ disabled, and SMB must not be exposed to the Internet.
 The runtime configuration tool writes a managed fstab entry after verifying
 the attached ext4 device and its physical USB sysfs ancestry; the rebuilt image was used successfully for mounted-storage SMB tests,
 although standalone helper output was not supplied.
-A future hotplug design will use udev/systemd activation rather than polling.
+The 0.2.0-dev hotplug candidate uses udev/systemd event activation rather
+than polling. A short-lived service accepts only a matching managed ext4 USB
+volume on an unmounted, empty and protected mountpoint, then asks systemd
+to start the existing mount. It never starts Samba directly; existing mount
+dependencies and credential checks remain responsible for SMB activation.
+See [hotplug design and acceptance checks](hotplug.md). Runtime behaviour
+is not yet verified on target.
 
 Use one separate build multiconfig and share existing downloads and sstate.
 No kernel overrides are currently needed: USB mass storage, GPT recognition

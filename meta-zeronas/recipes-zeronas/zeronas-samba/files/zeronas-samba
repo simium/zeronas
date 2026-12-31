@@ -10,30 +10,13 @@ usage() {
 [ "$#" -eq 1 ] || usage
 action=$1
 
-# Pure helper. Refuse missing, duplicate, malformed or manually configured
-# storage entries. Read stdin for the testable configured-uuid command.
-configured_uuid() {
-    uuid=$(awk '
-        $1 !~ /^#/ && $2 == "/srv/nas" {
-            n++
-            if (NF != 8 || $3 != "ext4" || $7 != "#" ||
-                $8 != "zeronas-managed" || $1 !~ /^UUID=/) bad=1
-            else value=substr($1, 6)
-        }
-        END {if (n != 1 || bad) exit 1; print value}
-    ') || return 1
-    [ "${#uuid}" -eq 36 ] || return 1
-    printf '%s\n' "$uuid" | grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' || return 1
-    printf '%s\n' "$uuid" | tr 'A-F' 'a-f'
-}
-
 case "$action" in
-    configured-uuid) configured_uuid || fail "No unique managed ext4 UUID."; exit 0 ;;
+    configured-uuid) zeronas-device configured-uuid || fail "No unique managed ext4 UUID."; exit 0 ;;
     setup|check|serve) ;;
     *) usage ;;
 esac
 [ "$(id -u)" -eq 0 ] || fail "Root required."
-uuid=$(configured_uuid < /etc/fstab) || fail "Provision storage with zeronas-storage first."
+uuid=$(zeronas-device configured-uuid < /etc/fstab) || fail "Provision storage with zeronas-storage first."
 dev=$(readlink -f "/dev/disk/by-uuid/$uuid") || fail "Expected volume absent."
 [ -b "$dev" ] || fail "Expected volume absent."
 [ "$(blkid -s UUID -o value "$dev")" = "$uuid" ] || fail "UUID mismatch."
