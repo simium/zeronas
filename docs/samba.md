@@ -1,9 +1,11 @@
 # Authenticated SMB sharing
 
-PR #3 and its compatibility hotfix are a candidate integration for the pinned Wrynose Samba recipe. The
-new packages, Samba configuration parsing, actual transfers and mount-loss
-behaviour have not been tested on target. Samba must remain disabled until
-explicit provisioning. The development build uses the pinned 4.23.11
+PR #3 and its compatibility hotfix integrate the pinned Wrynose Samba recipe.
+The developer validated authenticated transfers, reboot persistence and safe
+boot without the external disk on the rebuilt image. Mounted-device loss,
+graceful unmount, recovery after reconnection and explicit negative access
+matrix tests remain outstanding. Samba must remain disabled until explicit
+provisioning. The development build uses the pinned 4.23.11
 recipe; upstream subsequently issued security fixes in 4.23.14. Audit
 backports or update to a supported patched version before production use
 or exposing any real data. Only test on an isolated trusted development
@@ -14,8 +16,8 @@ network. See https://www.samba.org/samba/security/.
 In the ZeroNAS build environment, verify the pinned recipe metadata, run the
 dry run and build. Inspect the package manifest for zeronas-samba, samba-base
 and samba-server. Check that the actual target supplies smbd, smbpasswd,
-testparm and pdbedit. Until these are verified the package split and service
-paths remain candidate assumptions.
+testparm and pdbedit. These utilities were used in the prototype provisioning workflow; repeat
+checks when changing the pinned packages or building for another target.
 
 The stock SMB, NetBIOS, AD/DC, cluster and winbind units are masked by the
 ZeroNAS package. The Samba recipe override disables upstream service

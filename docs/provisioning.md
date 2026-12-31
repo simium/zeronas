@@ -1,8 +1,8 @@
 # Provisioning a ZeroNAS development device
 
-PR #2 packages the generic DHCP configuration and adds interactive utilities.
-These new recipes have not yet been built or tested on the Pi. Keep serial
-access and the existing working image until they have been validated.
+PR #2 packages the generic DHCP configuration and interactive utilities.
+The Pi has demonstrated Wi-Fi, DHCP, storage mounting and authenticated SMB
+on the rebuilt development image. Keep serial access for recovery.
 
 ## Network
 
@@ -53,13 +53,15 @@ Replace YOUR_EXT4_UUID with the actual filesystem UUID. The command modifies
 entry with nofail, noatime, a 60-second timeout, an explicit dependency on the backing device, and filesystem check pass 2.
 Repeated provisioning replaces its own entry; unrelated lines are preserved.
 The mountpoint is restricted to mode 000 when unmounted. This is not a
-restriction on root and is not sufficient to make future Samba safe.
+restriction on root and is not sufficient on its own to gate Samba safely.
 
 For a fresh image without configured storage, no mount is attempted. With
-configured storage absent, the boot is expected to proceed while the
-optional mount job waits; this needs target verification. Hotplug detection
-followed by manual mount remains the supported approach for now. Automatic
-hotplug activation remains separate work; see the Samba-specific guide.
+configured storage absent, boot proceeded normally after the optional mount
+job failed its dependency: the mount and Samba remained inactive and the
+underlying mode-000 directory was empty. Wi-Fi remained available. Manual
+mount after reconnection is the intended recovery procedure, but its full
+SMB lifecycle on the rebuilt image remains to be verified. Automatic hotplug
+activation remains separate work; see the Samba-specific guide.
 
 If migrating a manual /srv/nas fstab entry, back up /etc/fstab, unmount the
 volume, and remove only that manual entry before invoking the tool.

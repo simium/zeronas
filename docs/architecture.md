@@ -11,15 +11,17 @@ timeout failed during early userspace discovery. The underlying directory
 has mode 000 when unmounted. This is only defence in depth, not a guard
 against root processes.
 
-The candidate ZeroNAS SMB service is ordered after and bound to the mount,
+The ZeroNAS SMB service is ordered after and bound to the mount,
 validates the intended device before starting and should stop on mount loss.
 The storage mount is explicitly bound to its block device. The data
 subdirectory is created only on the verified disk and the service must not
-expose or write to the underlying microSD directory. These remain target
-acceptance requirements. Authentication is mandatory, guest access is
+expose or write to the underlying microSD directory. Boot without storage has demonstrated these fail-closed properties for the
+absent-at-boot case. Graceful unmount and runtime mount loss still require
+separate verification. Authentication is mandatory, guest access is
 disabled, and SMB must not be exposed to the Internet.
 The runtime configuration tool writes a managed fstab entry after verifying
-the attached ext4 device and its physical USB sysfs ancestry; its target validation remains pending.
+the attached ext4 device and its physical USB sysfs ancestry; the rebuilt image was used successfully for mounted-storage SMB tests,
+although standalone helper output was not supplied.
 A future hotplug design will use udev/systemd activation rather than polling.
 
 Use one separate build multiconfig and share existing downloads and sstate.

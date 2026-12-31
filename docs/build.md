@@ -1,7 +1,9 @@
 # Integrate with an existing Yocto workspace
 
-The initial ZeroNAS image has built and booted successfully. The PR #2 network/storage image has also built and mounted its USB volume.
-The new Samba packages in PR #3 need a new local BitBake build.
+The initial ZeroNAS image and the subsequent network/storage and Samba images
+have built and booted successfully. The developer reported a successful rebuild
+and deployment after PR #4, followed by SMB throughput and lifecycle tests.
+See [recorded validation](validation.md) for the scope of the evidence.
 The reference checkout uses standalone BitBake and OpenEmbedded-Core,
 meta-yocto, meta-raspberrypi and meta-openembedded (meta-oe, meta-python,
 meta-networking). The exact checked-out revisions reported by the developer
@@ -57,7 +59,7 @@ bitbake mc:zeronas:zeronas-image
 ```
 
 The ZeroNAS distro enables PAM; the developer confirmed the pinned
-Samba 4.23.11 recipe is now available. The candidate image installs the
+Samba 4.23.11 recipe is now available. The development image installs the
 standalone SMB integration, disabled until explicitly provisioned. See
 [samba.md](samba.md), including the outstanding security update requirement.
 Verify all package providers, image size, boot, Wi-Fi and SSH on the target.
