@@ -53,7 +53,7 @@ dev=$(readlink -f "/dev/disk/by-uuid/$uuid") || fail "Device not found."
 [ -b "$dev" ] || fail "UUID does not identify a block device."
 [ "$(blkid -s UUID -o value "$dev")" = "$uuid" ] || fail "UUID mismatch."
 [ "$(blkid -s TYPE -o value "$dev")" = ext4 ] || fail "Only ext4 is supported."
-udevadm info --query=property --name="$dev" | grep -qx 'ID_BUS=usb' ||
+zeronas-device usb "$dev" ||
     fail "Selected volume is not identified as USB storage."
 block_name=${dev##*/}
 devnum=$(cat "/sys/class/block/$block_name/dev") || fail "Cannot identify block device."

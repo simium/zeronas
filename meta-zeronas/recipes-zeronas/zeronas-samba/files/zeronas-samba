@@ -4,7 +4,7 @@ set -eu
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 usage() {
-    echo "Usage: zeronas-samba setup | check | configured-uuid" >&2
+    echo "Usage: zeronas-samba setup | check | serve | configured-uuid" >&2
     exit 2
 }
 [ "$#" -eq 1 ] || usage
@@ -29,7 +29,7 @@ configured_uuid() {
 
 case "$action" in
     configured-uuid) configured_uuid || fail "No unique managed ext4 UUID."; exit 0 ;;
-    setup|check) ;;
+    setup|check|serve) ;;
     *) usage ;;
 esac
 [ "$(id -u)" -eq 0 ] || fail "Root required."
@@ -38,7 +38,7 @@ dev=$(readlink -f "/dev/disk/by-uuid/$uuid") || fail "Expected volume absent."
 [ -b "$dev" ] || fail "Expected volume absent."
 [ "$(blkid -s UUID -o value "$dev")" = "$uuid" ] || fail "UUID mismatch."
 [ "$(blkid -s TYPE -o value "$dev")" = ext4 ] || fail "Not ext4."
-udevadm info --query=property --name="$dev" | grep -qx 'ID_BUS=usb' ||
+zeronas-device usb "$dev" ||
     fail "Expected USB storage."
 devnum=$(cat "/sys/class/block/${dev##*/}/dev") || fail "Cannot identify block device."
 
@@ -53,7 +53,7 @@ awk -v d="$devnum" '
     END {exit !ok}
 ' /proc/self/mountinfo || fail "Expected ext4 device is not mounted at /srv/nas."
 cwd_device=$(stat -c '%d' .) || fail "Cannot stat mounted directory."
-block_device=$(stat -c '%r' "$dev") || fail "Cannot stat expected device."
+block_device=$(zeronas-device number "$devnum") || fail "Cannot encode expected device number."
 [ "$cwd_device" = "$block_device" ] || fail "Unexpected working directory device."
 
 config=/etc/zeronas/smb.conf
@@ -95,4 +95,7 @@ else
     [ -s "$db" ] || fail "Run zeronas-samba setup to provision SMB credentials."
     testparm -s "$config" >/dev/null || fail "Invalid Samba configuration."
     pdbedit -s "$config" -L -u nas | grep -q "^nas:" || fail "NAS account missing in Samba passdb."
+    if [ "$action" = serve ]; then
+        exec smbd --foreground --no-process-group --configfile="$config"
+    fi
 fi

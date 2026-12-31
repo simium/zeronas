@@ -35,10 +35,23 @@ if ! blkid "$dev" | grep -Fq " UUID=\"$uuid\""; then
     exit 1
 fi
 
-# Match the held directory's filesystem device number to the block device.
-# If stat cannot report these values on the target, fail closed.
-if ! cwd_device=$(stat -c '%d' .) || ! block_device=$(stat -c '%r' "$dev") ||
-    [ "$cwd_device" != "$block_device" ]; then
+# Encode the kernel block device number without GNU-only stat %r.
+# Keep this script standalone for the original Poky image as well.
+dev=$(readlink -f "$dev") || exit 1
+[ -b "$dev" ] || { echo "ERROR: expected block device absent." >&2; exit 1; }
+devnum=$(cat "/sys/class/block/${dev##*/}/dev") || exit 1
+block_device=$(printf '%s\n' "$devnum" | awk -F: '
+    NF == 2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ &&
+    $1 <= 4095 && $2 <= 1048575 {
+        value = $1 * 256 + ($2 % 256) + int($2 / 256) * 1048576
+        ok=1
+    }
+    END {
+        if (NR != 1 || !ok) exit 1
+        printf "%.0f\n", value
+    }
+') || exit 1
+if ! cwd_device=$(stat -c '%d' .) || [ "$cwd_device" != "$block_device" ]; then
     echo "ERROR: working directory does not belong to expected block device." >&2
     exit 1
 fi

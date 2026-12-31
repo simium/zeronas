@@ -53,7 +53,7 @@ class SambaTests(unittest.TestCase):
         self.assertIn("srv-nas.mount", unit["Unit"]["BindsTo"].split())
         self.assertIn("srv-nas.mount", unit["Unit"]["After"].split())
         self.assertEqual(unit["Unit"]["ConditionPathIsMountPoint"], "/srv/nas")
-        self.assertEqual(unit["Service"]["ExecStartPre"], "/usr/sbin/zeronas-samba check")
+        self.assertEqual(unit["Service"]["ExecStartPre"], "/usr/bin/env zeronas-samba check")
         self.assertEqual(unit["Install"]["WantedBy"], "srv-nas.mount")
         recipe = (FILES.parent / "zeronas-samba_0.1.bb").read_text()
         self.assertIn('SYSTEMD_AUTO_ENABLE:${PN} = "disable"', recipe)

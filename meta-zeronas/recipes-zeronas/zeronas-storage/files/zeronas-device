@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+
+usage() {
+    echo "Usage: zeronas-device number MAJOR:MINOR | usb DEVICE | ancestry SYSFS_ROOT DEVICE_PATH" >&2
+    exit 2
+}
+
+# Linux block dev_t encodes 12 major and 20 minor bits, with minor bits
+# split around the major field. awk avoids 32-bit shell arithmetic overflow.
+number() {
+    printf '%s\n' "$1" | awk -F: '
+        NF == 2 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ &&
+        $1 <= 4095 && $2 <= 1048575 {
+            value = $1 * 256 + ($2 % 256) + int($2 / 256) * 1048576
+            ok=1
+        }
+        END {
+            if (NR != 1 || !ok) exit 1
+            printf "%.0f\n", value
+        }
+    '
+}
+
+# A partition may lack the udev ID_BUS property. Identify USB by walking
+# actual kernel device ancestors and checking their subsystem symlinks.
+ancestry() {
+    sysroot=$(readlink -f "$1") || return 1
+    node=$(readlink -f "$2") || return 1
+    [ -d "$sysroot/bus/usb" ] && [ -d "$node" ] || return 1
+    case "$node" in "$sysroot/devices/"*) ;; *) return 1 ;; esac
+    while [ "$node" != "$sysroot/devices" ]; do
+        subsystem=$(readlink -f "$node/subsystem" 2>/dev/null) || subsystem=
+        [ "$subsystem" != "$sysroot/bus/usb" ] || return 0
+        node=${node%/*}
+    done
+    return 1
+}
+
+case "${1:-}" in
+    number)
+        [ "$#" -eq 2 ] || usage
+        number "$2"
+        ;;
+    usb)
+        [ "$#" -eq 2 ] || usage
+        dev=$(readlink -f "$2") || exit 1
+        [ -b "$dev" ] || exit 1
+        ancestry /sys "/sys/class/block/${dev##*/}"
+        ;;
+    ancestry)
+        [ "$#" -eq 3 ] || usage
+        ancestry "$2" "$3"
+        ;;
+    *) usage ;;
+esac

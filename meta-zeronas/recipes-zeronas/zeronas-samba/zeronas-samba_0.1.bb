@@ -16,7 +16,8 @@ SYSTEMD_AUTO_ENABLE:${PN} = "disable"
 
 do_install() {
     install -d -m 0755 ${D}${sysconfdir}/zeronas ${D}${sbindir} ${D}${systemd_system_unitdir}
-    install -d -m 0700 ${D}${sysconfdir}/zeronas/samba/private ${D}${sysconfdir}/zeronas/samba/state
+    install -d -m 0700 ${D}${sysconfdir}/zeronas/samba/private
+    install -d -m 0755 ${D}${sysconfdir}/zeronas/samba/state
     install -m 0644 ${UNPACKDIR}/smb.conf ${D}${sysconfdir}/zeronas/smb.conf
     install -m 0644 ${UNPACKDIR}/zeronas-smb.service ${D}${systemd_system_unitdir}/
     install -m 0755 ${UNPACKDIR}/zeronas-samba ${D}${sbindir}/

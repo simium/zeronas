@@ -100,3 +100,25 @@ systemd and PAM enabled by the distro. Stock systemd services in samba-base
 are nmb.service, smb.service and samba-bgqd.service; winbind and ctdb have
 their own packages. The new package and service lifecycle are not yet built
 or tested on target. See the Samba-specific acceptance tests.
+
+
+## PR #3 image runtime findings and PR #4 hotfix
+
+The Samba-enabled image built (5,542 tasks, 5,083 reused) and booted.
+No systemd units failed; Samba 4.23.11 reported its version, stock smb/nmb
+services were masked, and zeronas-smb.service was disabled before setup as
+intended. Rootfs usage was 210.4 MiB and available RAM about 364 MiB at idle.
+Initial USB provisioning failed because the partition was not identified
+through udev ID_BUS. Subsequently the intended USB volume was mounted,
+its old marker file was readable, and testparm parsed the share config.
+testparm warned about missing runtime directories before provisioning and
+state-directory mode. Samba setup stopped at the device-number guard:
+mountinfo and sysfs both reported 8:1, and BusyBox stat reported filesystem
+device number 2049 but returned the literal r for the unsupported %r format.
+
+The hotfix replaces the GNU-only conversion with Linux device-number
+encoding and verifies actual sysfs USB ancestry, resolves smbd through
+PATH, and gives Samba state directory mode 0755 while keeping private
+credentials mode 0700. These fixes have host tests but have not yet been
+built or run on target. Authenticated transfers and failure lifecycle
+tests remain pending.
