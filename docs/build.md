@@ -70,3 +70,8 @@ until the new image is validated.
 
 See [network and storage provisioning](provisioning.md). No credentials or
 storage UUIDs are included in the image.
+
+The image also installs the `zeronas-guide` package, which contains the
+operator guide at `/usr/share/zeronas/README`. This plain-text runbook is
+installed in the minimal image without requiring optional documentation
+packages or Internet access.

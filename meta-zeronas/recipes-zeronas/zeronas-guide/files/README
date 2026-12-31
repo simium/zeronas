@@ -1,0 +1,359 @@
+ZERONAS OPERATOR GUIDE
+======================
+
+Location: /usr/share/zeronas/README
+View: cat /usr/share/zeronas/README
+
+For the original Raspberry Pi Zero W development image (0.2.x-dev).
+Run target commands as root, preferably on the 3.3 V serial console when
+changing network settings. Serial: 115200 baud, 8N1. Laptop commands are
+explicitly labelled. Replace placeholders before running commands. Do not
+paste the entire document as a script: commands belong to separate tasks.
+
+Use a trusted, isolated development network and disposable test data. The
+pinned Samba security update requirement remains outstanding. Do not forward
+SMB or SSH ports to the Internet. Keep backups off the NAS; one disk is not
+redundancy. Do not disconnect storage while mounted. No disk-formatting
+commands are provided. Do not publish passwords, private keys, derived Wi-Fi
+PSKs, Samba databases or unredacted diagnostic logs.
+
+1. FIRST BOOT AND SYSTEM STATUS (TARGET)
+--------------------------------------
+
+cat /etc/os-release
+uname -a
+hostname
+systemctl is-system-running
+systemctl --failed
+free
+df -h /
+lsblk -f
+blkid
+
+The image initially has no storage UUID, Wi-Fi credential or SMB password.
+Keep serial access. Reflashing erases the OS-side configuration, including
+SSH host keys; it does not configure or format the external USB disk.
+
+2. WI-FI AND DHCP (TARGET, VIA SERIAL)
+------------------------------------
+
+ES is the example regulatory country code for Spain; use the actual location.
+Enter the SSID and Wi-Fi password interactively:
+
+zeronas-wifi-setup ES
+systemctl enable --now wpa_supplicant@wlan0.service
+systemctl restart wpa_supplicant@wlan0.service
+networkctl reload
+networkctl reconfigure wlan0
+
+wpa_cli -i wlan0 status
+networkctl status wlan0
+ip -4 addr show wlan0
+ip route
+
+Expected: wpa_state=COMPLETED, DHCP IPv4 address and default route. Record
+that address privately as NAS_IP on your laptop. Do not print or share
+/etc/wpa_supplicant/wpa_supplicant-wlan0.conf (contains a derived PSK).
+
+journalctl -b -u wpa_supplicant@wlan0.service --no-pager
+journalctl -b -u systemd-networkd.service --no-pager
+ls -ld /etc/systemd/network
+ls -l /usr/lib/systemd/network/25-wlan0.network /etc/systemd/network/25-wlan0.network 2>/dev/null
+
+Missing one of the two network file paths is normal; the packaged file may
+live under /etc or /usr/lib. The networkd file must be readable by networkd.
+The Wi-Fi credential file must remain mode 0600.
+
+3. SSH PUBLIC-KEY ACCESS (LAPTOP AND TARGET)
+------------------------------------------
+
+On your laptop, choose an existing trusted SSH key, or create a dedicated key
+only if that filename does not already exist:
+
+ssh-keygen -t ed25519 -f "$HOME/.ssh/id_ed25519_zeronas"
+cat "$HOME/.ssh/id_ed25519_zeronas.pub"
+
+On the Pi serial console as root, create the authorized keys directory:
+
+umask 077
+mkdir -p /root/.ssh
+chmod 0700 /root/.ssh
+touch /root/.ssh/authorized_keys
+chmod 0600 /root/.ssh/authorized_keys
+cat >> /root/.ssh/authorized_keys
+
+Paste only the trusted PUBLIC key line, then press Enter and Ctrl-D. Never
+copy a private key to the NAS. Inspect the SSH server's public fingerprints
+on the serial console before trusting it from the laptop:
+
+for key in /etc/ssh/ssh_host_*_key.pub; do
+    [ -f "$key" ] && ssh-keygen -lf "$key"
+done
+systemctl status sshd.socket --no-pager
+ss -lntp | grep ':22'
+
+On your laptop, substitute the actual IP (and key path if different):
+
+NAS_IP=REPLACE_WITH_NAS_IPV4
+ssh -i "$HOME/.ssh/id_ed25519_zeronas" -o IdentitiesOnly=yes \
+    -o UserKnownHostsFile="$HOME/.ssh/known_hosts_zeronas" root@"$NAS_IP"
+
+Compare the offered fingerprint to the serial-console output. If a reflash
+changed the host key, first independently verify the new fingerprint via
+serial, then remove only the old entry in this dedicated client file:
+
+ssh-keygen -R "$NAS_IP" -f "$HOME/.ssh/known_hosts_zeronas"
+
+After accepting the verified key, test public-key authentication:
+
+ssh -i "$HOME/.ssh/id_ed25519_zeronas" -o IdentitiesOnly=yes \
+    -o BatchMode=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts_zeronas" \
+    root@"$NAS_IP" 'hostname; cat /etc/os-release'
+
+4. CONFIGURE EXTERNAL EXT4 STORAGE (TARGET)
+-----------------------------------------
+
+Use a prepared ext4 USB volume and identify its real filesystem UUID. Do not
+use the microSD root UUID, PARTUUID, disk label or a guessed device path.
+
+lsblk -f
+blkid
+UUID=REPLACE_WITH_EXT4_FILESYSTEM_UUID
+DEV=$(readlink -f "/dev/disk/by-uuid/$UUID")
+blkid "$DEV"
+zeronas-device usb "$DEV" && echo "USB ancestry: PASS"
+
+Check that the type is ext4, UUID matches and USB ancestry passes before
+proceeding. The volume must be unmounted before configuration. For a fresh
+image with no managed entry and clients disconnected, preview (read-only):
+
+zeronas-storage render "$UUID" < /etc/fstab
+
+Configure and mount:
+
+zeronas-storage configure "$UUID"
+systemctl start srv-nas.mount
+systemctl is-active srv-nas.mount
+grep ' /srv/nas ' /proc/mounts
+df -h /srv/nas
+zeronas-device configured-uuid < /etc/fstab
+zeronas-device hotplug-uuid < /etc/fstab
+
+Confirm the filesystem shown is the intended USB volume, not /dev/root.
+The storage tool refuses an already mounted or non-USB volume, wrong
+filesystem, and conflicting unmanaged /srv/nas fstab entries. Do not
+redirect render output to /etc/fstab. If changing an older managed entry,
+close SMB clients, gracefully stop the mount (section 8), connect the
+intended disk and configure again. Do not bypass these checks.
+
+5. CONFIGURE SAMBA (TARGET)
+--------------------------
+
+First verify the storage is mounted and matches the configured UUID.
+Samba setup prompts for a private SMB password for the nas account, not the
+Linux root or Wi-Fi password. Do not start it before storage is verified.
+
+systemctl is-active srv-nas.mount
+zeronas-samba setup
+testparm -s /etc/zeronas/smb.conf
+systemctl enable --now zeronas-smb.service
+systemctl status zeronas-smb.service --no-pager
+ss -lntp | grep ':445'
+
+The setup creates /srv/nas/data only on the verified disk. It refuses to
+change existing directory ownership; inspect a reused disk deliberately.
+Runtime directory permission warnings about browsing can occur; this image
+uses direct SMB access, not network browsing. Do not loosen permissions to
+silence them. The stock SMB services must remain masked. To inspect:
+
+systemctl is-enabled smb.service nmb.service
+systemctl is-enabled zeronas-smb.service
+zeronas-samba check
+smbd --version
+id nas
+ls -ld /srv/nas/data
+pdbedit -s /etc/zeronas/smb.conf -L -u nas
+
+To reset the SMB password, with no active clients and Samba provisioned:
+
+smbpasswd -c /etc/zeronas/smb.conf nas
+systemctl restart zeronas-smb.service
+
+Do not use the pdbedit password-hash export options or share the private
+passdb. Stop or disable sharing if desired:
+
+systemctl stop zeronas-smb.service
+# Disable future automatic SMB startup (does not disable storage mounting):
+systemctl disable --now zeronas-smb.service
+# After storage and credentials are verified, re-enable if intended:
+systemctl enable --now zeronas-smb.service
+
+6. ACCESS, AUTHENTICATION AND TRANSFER CHECKS (LAPTOP)
+----------------------------------------------------
+
+On Ubuntu, if smbclient is missing:
+
+sudo apt install smbclient
+
+Set NAS_IP to the actual IPv4 address from section 2. Enter the SMB password
+interactively for each command; never put it in the command line.
+
+smbclient -L "$NAS_IP" -U nas
+smbclient "//$NAS_IP/data" -U nas -c 'ls'
+
+In Ubuntu Files, use Ctrl-L, enter smb://NAS_IP/data (replace NAS_IP),
+select registered user and authenticate as nas. No SMB1/NetBIOS browsing.
+
+Negative test: this must NOT provide access to the data share:
+
+smbclient "//$NAS_IP/data" -N -c 'ls'
+
+Also verify invalid credentials and the root SMB user are refused, using
+interactive prompts; avoid repeated guessing and never log the password.
+
+A disposable 128 MiB benchmark (creates a random local directory and remote
+name; check that the generated remote name is not already in the share before
+uploading):
+
+TESTDIR=$(mktemp -d)
+cd "$TESTDIR"
+dd if=/dev/urandom of=upload.bin bs=1M count=128
+REMOTE="zeronas-test-$(basename "$TESTDIR").bin"
+# Check the share listing before uploading to avoid a remote name collision.
+smbclient "//$NAS_IP/data" -U nas -c 'ls'
+smbclient "//$NAS_IP/data" -U nas -c "put upload.bin $REMOTE"
+smbclient "//$NAS_IP/data" -U nas -c "get $REMOTE download.bin"
+sha256sum upload.bin download.bin
+cmp upload.bin download.bin && echo 'Integrity: PASS'
+
+After successful verification, remove only the generated remote test file:
+
+smbclient "//$NAS_IP/data" -U nas -c "del $REMOTE"
+
+Keep the local directory until tests are complete. SMB rates include network,
+protocol and storage overhead; cached reads may not reflect physical disk
+speed. Never benchmark with irreplaceable files.
+
+7. QUICK DIAGNOSTIC CHECKS (TARGET)
+---------------------------------
+
+printf '\n=== System ===\n'
+cat /etc/os-release
+systemctl is-system-running
+systemctl --failed
+printf '\n=== Storage ===\n'
+lsblk -f
+systemctl is-active srv-nas.mount
+grep ' /srv/nas ' /proc/mounts || true
+df -h / /srv/nas
+printf '\n=== Samba ===\n'
+systemctl is-enabled zeronas-smb.service
+systemctl is-active zeronas-smb.service
+ss -lntp | grep ':445' || true
+printf '\n=== Network ===\n'
+ip -4 addr show wlan0
+ip route
+printf '\n=== Memory ===\n'
+free
+
+If storage is absent, df /srv/nas reports the rootfs. That is not a mounted
+NAS. Check mountinfo and protected underlying directory:
+
+ls -ld /srv/nas
+ls -la /srv/nas
+journalctl -b -u srv-nas.mount --no-pager
+journalctl -b -u zeronas-smb.service --no-pager
+journalctl -b -u 'zeronas-hotplug@*.service' --no-pager
+ls -l /run/zeronas-samba/log.* 2>/dev/null
+lsusb
+dmesg | grep -Ei 'usb|scsi|sd[a-z]|ext4' | tail -80
+
+Logs may contain device/network identifiers; redact before sharing.
+
+8. GRACEFUL STOP, USB HOTPLUG AND RECOVERY (TARGET)
+-------------------------------------------------
+
+Close remote clients before stopping the mount:
+
+sync
+systemctl stop srv-nas.mount
+systemctl is-active srv-nas.mount zeronas-smb.service
+grep ' /srv/nas ' /proc/mounts || true
+ss -lntp | grep ':445' || true
+ls -ld /srv/nas
+ls -la /srv/nas
+
+Both units must be inactive, no mount/445 listener, and the underlying
+mountpoint empty and mode 000. Only then disconnect the development disk.
+If the mount is busy or a stop fails, investigate; DO NOT unplug it.
+
+For automatic hotplug testing, leave SMB enabled, reconnect the correct USB
+and allow udev, fsck and systemd jobs to complete. Do not manually start a
+service during the automatic recovery test:
+
+udevadm settle
+lsblk -f
+systemctl status srv-nas.mount zeronas-smb.service --no-pager
+journalctl -b -u 'zeronas-hotplug@*.service' --no-pager
+
+The correct disk should mount automatically in the hotplug candidate; verify
+SMB and file integrity from the laptop. Unrelated distinct-UUID disks must
+not activate the NAS. Do not attach duplicate/cloned filesystem UUIDs.
+Target hotplug behaviour remains subject to hardware acceptance testing.
+
+For manual recovery only (not the automatic test), after verifying the
+correct USB UUID and ext4 type:
+
+systemctl start srv-nas.mount
+systemctl is-active srv-nas.mount
+# Only after confirming the correct mount and intended sharing policy:
+systemctl start zeronas-smb.service
+
+Use this only if SMB was explicitly provisioned and intended to run.
+A hotplug service log saying it requested a mount does not prove that the
+mount or share succeeded. Inspect the unit and mount logs when in doubt.
+
+To reboot or power off, close clients and choose one command:
+
+sync
+systemctl reboot
+# OR (wait for clean shutdown before disconnecting power):
+systemctl poweroff
+
+9. PERFORMANCE AND DISK HEALTH (DEVELOPMENT TESTS)
+-------------------------------------------------
+
+On the Pi, a temporary foreground iperf server on the isolated LAN:
+
+iperf3 -s
+
+From the laptop (NAS_IP set earlier):
+
+iperf3 -c "$NAS_IP" -t 30
+iperf3 -c "$NAS_IP" -t 30 -R
+
+Stop the foreground server with Ctrl-C on the Pi. Keep test ports private.
+Monitor CPU/memory on the Pi with `top` and `free` during transfer tests.
+
+For a supported external HDD, identify the whole-disk device, not partition:
+
+lsblk -o NAME,TYPE,SIZE,MODEL,TRAN
+
+Use the actual USB whole disk name in the following read-only SMART checks:
+
+DISK=REPLACE_WITH_USB_WHOLE_DISK_PATH
+smartctl -a "$DISK"
+smartctl -l selftest "$DISK"
+
+USB bridges/flash drives may not expose SMART. Do not interpret unsupported
+SMART access as a healthy or failing disk. For a read-only ext4 check, first
+stop all storage users and verify the volume is unmounted as in section 8.
+Re-identify the actual partition and use:
+
+DEV=REPLACE_WITH_UNMOUNTED_EXT4_PARTITION_PATH
+e2fsck -fn "$DEV"
+
+Never run a filesystem repair or format command on a mounted or unidentified
+volume. If the read-only check indicates errors, preserve backups and plan
+repair separately. Sudden USB loss can damage in-flight data; no clean
+filesystem outcome or production reliability is guaranteed.

@@ -14,6 +14,10 @@ Use disposable test data on an isolated development network until the
 
 ## Start here
 
+On the target, view the packaged offline operator guide with
+`cat /usr/share/zeronas/README` (included by the `zeronas-guide` package).
+
+- [Offline operator guide](meta-zeronas/recipes-zeronas/zeronas-guide/files/README)
 - [Build integration](docs/build.md)
 - [Provisioning](docs/provisioning.md)
 - [SMB sharing](docs/samba.md)
