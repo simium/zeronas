@@ -14,20 +14,16 @@ See [validation evidence](validation.md) and [development release notes](release
 
 ## Next milestones (proposed development sequence)
 
-1. Close the manual reconnection and graceful mount-stop lifecycle tests;
-   verify wrong-volume rejection and explicit anonymous/invalid-user tests.
-2. Resolve the Samba security update requirement before production use.
-3. Validate the 0.2.0-dev UUID-gated automatic hotplug candidate on hardware,
-   including safe service stop on device loss (implementation and host tests
-   complete, target testing pending).
-4. 0.2.1-dev: operational hardening, offline operator guide installed on
-   the device, lifecycle verification and security remediation.
-5. 0.3.0-dev: WD My Passport with appropriate external USB power, SMART
-   monitoring and extended transfer tests.
-6. 0.4.0-dev: rsync, scheduled backup, integrity and recovery workflows.
-7. 0.5.0-dev: lightweight administration interface.
-8. 0.6.0-dev: multiple users, share management and access permissions.
-9. 0.9.0: release candidate; endurance, power-loss and security review.
-10. 1.0.0: stable release only after acceptance criteria are met.
+1. 0.3.0-dev: Samba security update candidate; validate the build, authentication,
+   transfer integrity and storage/service lifecycle on the existing USB flash drive.
+   Close automatic hotplug, wrong-volume, graceful stop and negative access tests.
+2. 0.4.0-dev: rsync, scheduled backup, integrity and recovery workflows using the
+   current USB storage. No new hardware is required for these software tasks.
+3. Hardware qualification: WD My Passport with an appropriate externally powered
+   USB hub, SMART monitoring and extended transfer tests; deferred until available.
+4. 0.5.0-dev: lightweight administration interface.
+5. 0.6.0-dev: multiple users, share management and access permissions.
+6. 0.9.0: release candidate; endurance, power-loss and security review.
+7. 1.0.0: stable release only after acceptance criteria are met.
 
 No future milestone is considered complete until supported by actual tests.
