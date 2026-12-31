@@ -4,7 +4,7 @@ set -eu
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 usage() {
-    echo "Usage: zeronas-samba setup | check | serve | configured-uuid" >&2
+    echo "Usage: zeronas-samba setup | setup-stdin | check | serve | configured-uuid" >&2
     exit 2
 }
 [ "$#" -eq 1 ] || usage
@@ -12,7 +12,7 @@ action=$1
 
 case "$action" in
     configured-uuid) zeronas-device configured-uuid || fail "No unique managed ext4 UUID."; exit 0 ;;
-    setup|check|serve) ;;
+    setup|setup-stdin|check|serve) ;;
     *) usage ;;
 esac
 [ "$(id -u)" -eq 0 ] || fail "Root required."
@@ -55,8 +55,10 @@ check_data() {
     [ "$(stat -c '%g' data)" = "$nas_gid" ] || fail "Data directory group does not match nas."
 }
 
-if [ "$action" = setup ]; then
-    [ -t 0 ] || fail "Run setup in an interactive serial or SSH terminal."
+if [ "$action" = setup ] || [ "$action" = setup-stdin ]; then
+    if [ "$action" = setup ]; then
+        [ -t 0 ] || fail "Run setup in an interactive serial or SSH terminal."
+    fi
     if systemctl is-active --quiet zeronas-smb.service; then
         fail "Stop zeronas-smb.service before reprovisioning."
     fi
@@ -72,8 +74,13 @@ if [ "$action" = setup ]; then
     mkdir -p -m 0700 /run/zeronas-samba
     chmod 0700 /run/zeronas-samba
     testparm -s "$config" >/dev/null || fail "Invalid Samba configuration."
-    echo "Set the SMB password for nas:"
-    smbpasswd -c "$config" -a nas || fail "SMB password provisioning failed."
+    if [ "$action" = setup-stdin ]; then
+        # smbpasswd reads two password lines from stdin, with no terminal.
+        smbpasswd -s -c "$config" -a nas || fail "SMB password provisioning failed."
+    else
+        echo "Set the SMB password for nas:"
+        smbpasswd -c "$config" -a nas || fail "SMB password provisioning failed."
+    fi
     echo "To activate: systemctl enable --now zeronas-smb.service"
 else
     check_data

@@ -2,28 +2,44 @@
 # SPDX-License-Identifier: MIT
 set -eu
 
-[ "$#" -eq 1 ] || { echo "Usage: zeronas-wifi-setup COUNTRY_CODE" >&2; exit 2; }
+usage() { echo "Usage: zeronas-wifi-setup COUNTRY_CODE [--psk-stdin]" >&2; exit 2; }
+[ "$#" -eq 1 ] || [ "$#" -eq 2 ] || usage
 country=$1
+mode=${2:-interactive}
+case "$mode" in interactive|--psk-stdin) ;; *) usage ;; esac
 case "$country" in
     [A-Z][A-Z]) ;;
     *) echo "Use a two-letter uppercase country code." >&2; exit 2 ;;
 esac
 [ "$(id -u)" -eq 0 ] || { echo "Root required." >&2; exit 1; }
-[ -t 0 ] || { echo "Run interactively on the serial console." >&2; exit 1; }
-
-printf 'Wi-Fi SSID: '
-read -r ssid
+if [ "$mode" = interactive ]; then
+    [ -t 0 ] || { echo "Run interactively on the serial console." >&2; exit 1; }
+    printf 'Wi-Fi SSID: '
+fi
+IFS= read -r ssid
 # wpa_passphrase prints the SSID in quotes; reject characters which need
 # additional escaping rather than risking an invalid configuration.
 case "$ssid" in
     ''|*'"'*|*'\'*) echo "Empty or unsupported SSID." >&2; exit 1 ;;
 esac
-echo "Enter your Wi-Fi password:"
-# Keep stdin attached to the terminal on target. Never pass the password
-# as a command argument or print the generated configuration.
-if ! network=$(wpa_passphrase "$ssid"); then
-    echo "ERROR: Wi-Fi password processing failed." >&2
-    exit 1
+[ "$(printf '%s' "$ssid" | wc -c)" -le 32 ] || { echo "SSID too long." >&2; exit 1; }
+if printf '%s' "$ssid" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+    echo "Unsupported SSID characters." >&2; exit 1
+fi
+if [ "$mode" = --psk-stdin ]; then
+    IFS= read -r psk || { echo "Missing PSK." >&2; exit 1; }
+    [ "${#psk}" -eq 64 ] || { echo "Expected a 64-digit hexadecimal PSK." >&2; exit 1; }
+    case "$psk" in *[!0-9a-fA-F]*) echo "Invalid hexadecimal PSK." >&2; exit 1 ;; esac
+    network=$(printf 'network={\n\tssid="%s"\n\tpsk=%s\n}\n' "$ssid" "$psk")
+    unset psk
+else
+    echo "Enter your Wi-Fi password:"
+    # Keep stdin attached to the terminal on target. Never pass the password
+    # as a command argument or print the generated configuration.
+    if ! network=$(wpa_passphrase "$ssid"); then
+        echo "ERROR: Wi-Fi password processing failed." >&2
+        exit 1
+    fi
 fi
 printf '%s\n' "$network" | grep -Eq '^[[:space:]]*psk=[0-9a-fA-F]{64}$' || {
     echo "ERROR: No valid PSK was generated." >&2
