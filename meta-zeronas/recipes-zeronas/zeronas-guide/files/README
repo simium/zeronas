@@ -17,6 +17,53 @@ redundancy. Do not disconnect storage while mounted. No disk-formatting
 commands are provided. Do not publish passwords, private keys, derived Wi-Fi
 PSKs, Samba databases or unredacted diagnostic logs.
 
+QUICK START WITH OPERATOR AUTOMATION (CANDIDATE)
+-----------------------------------------------
+On the laptop, from the ZeroNAS repository:
+  python3 scripts/make-private-config.py
+This creates ~/.config/zeronas/zeronas-private.conf (mode 0600), containing
+a Wi-Fi PSK, storage UUID, plaintext SMB password and optional PUBLIC key.
+Keep it outside Git. Disable serial logging, local echo and clipboard history;
+do not paste secrets into a shell prompt, chat or public logs.
+
+On the serial console, logged in as root, run:
+  zeronas-admin import-config
+Wait for its prompt, paste the private file including final newline, and
+press Ctrl-D. Terminal echo is disabled while reading. If interrupted and
+echo stays off, type stty echo and Enter. Clear the clipboard afterwards.
+  zeronas-admin validate-config
+  zeronas-admin provision
+  zeronas-admin status
+  zeronas-admin diagnostics
+  zeronas-admin fingerprints
+
+Provision from serial with clients closed. Individual steps:
+  zeronas-admin storage
+  zeronas-admin ssh
+  zeronas-admin wifi
+  zeronas-admin smb
+Existing SMB passwords are retained; use the manual procedure for changes.
+After provisioning, delete the plaintext import from the target:
+  rm -f /root/zeronas-private.conf
+Deletion cannot guarantee secure erase on flash. Keep the laptop copy private
+for future reflashes. No config file is installed by the image.
+
+Close all clients first:
+  zeronas-admin stop
+Only disconnect if it confirms the mount and service stopped.
+Manual recovery:
+  zeronas-admin start
+Temporary iperf server on isolated LAN:
+  zeronas-admin network-test
+On the laptop, after setting NAS_IP and verifying SSH host fingerprints:
+  scripts/zeronas-client.sh ssh "$NAS_IP"
+  scripts/zeronas-client.sh check "$NAS_IP"
+  scripts/zeronas-client.sh benchmark "$NAS_IP"
+  scripts/zeronas-client.sh network "$NAS_IP"
+
+These wrappers are a new development candidate; manual procedures below
+remain the fallback and reference for detailed diagnostics.
+
 1. FIRST BOOT AND SYSTEM STATUS (TARGET)
 --------------------------------------
 

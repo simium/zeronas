@@ -1,0 +1,250 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set +x
+set -eu
+umask 077
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+usage() {
+    echo 'Usage: zeronas-admin validate-config|provision|wifi|ssh|storage|smb [PRIVATE_CONFIG]'
+    echo '       zeronas-admin import-config|status|diagnostics|fingerprints|start|stop|network-test'
+    exit 2
+}
+
+[ "$#" -ge 1 ] || usage
+action=$1
+shift
+
+# Treat private configuration strictly as data; never source it or eval it.
+load_config() {
+    file=$1
+    [ -f "$file" ] && [ ! -L "$file" ] || fail 'Expected a regular private configuration file.'
+    [ "$(stat -c '%u:%a' "$file")" = "$(id -u):600" ] || fail 'Config must be owned by the caller, mode 0600.'
+    seen=' '
+    unset WIFI_COUNTRY WIFI_SSID WIFI_PSK STORAGE_UUID SMB_PASSWORD SSH_PUBLIC_KEY line key value
+    WIFI_COUNTRY= WIFI_SSID= WIFI_PSK= STORAGE_UUID= SMB_PASSWORD= SSH_PUBLIC_KEY=
+    while IFS= read -r line || [ -n "$line" ]; do
+        case "$line" in ''|'#'*) continue ;; esac
+        case "$line" in *=*) ;; *) fail 'Malformed config line.' ;; esac
+        key=${line%%=*}
+        value=${line#*=}
+        case "$seen" in *" $key "*) fail 'Duplicate config field.' ;; esac
+        case "$key" in
+            WIFI_COUNTRY) WIFI_COUNTRY=$value ;;
+            WIFI_SSID) WIFI_SSID=$value ;;
+            WIFI_PSK) WIFI_PSK=$value ;;
+            STORAGE_UUID) STORAGE_UUID=$value ;;
+            SMB_PASSWORD) SMB_PASSWORD=$value ;;
+            SSH_PUBLIC_KEY) SSH_PUBLIC_KEY=$value ;;
+            *) fail 'Unknown config field.' ;;
+        esac
+        if printf '%s' "$value" | LC_ALL=C grep -q '[[:cntrl:]]'; then
+            fail 'Control characters are not supported in config fields.'
+        fi
+        seen="$seen$key "
+    done < "$file"
+    unset line key value
+    for field in WIFI_COUNTRY WIFI_SSID WIFI_PSK STORAGE_UUID SMB_PASSWORD SSH_PUBLIC_KEY; do
+        case "$seen" in *" $field "*) ;; *) fail "Missing field: $field" ;; esac
+    done
+    case "$WIFI_COUNTRY" in [A-Z][A-Z]) ;; *) fail 'Invalid Wi-Fi country.' ;; esac
+    case "$WIFI_SSID" in ''|*'"'*|*'\'*) fail 'Unsupported SSID.' ;; esac
+    [ "$(printf '%s' "$WIFI_SSID" | wc -c)" -le 32 ] || fail 'SSID too long.'
+    [ "${#WIFI_PSK}" -eq 64 ] || fail 'Expected a 64-digit Wi-Fi PSK.'
+    case "$WIFI_PSK" in *[!0-9a-fA-F]*) fail 'Invalid Wi-Fi PSK.' ;; esac
+    [ "${#STORAGE_UUID}" -eq 36 ] && printf '%s\n' "$STORAGE_UUID" |
+        grep -Eq '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' ||
+        fail 'Invalid storage UUID.'
+    STORAGE_UUID=$(printf '%s' "$STORAGE_UUID" | tr A-F a-f)
+    [ "${#SMB_PASSWORD}" -ge 12 ] && [ "$(printf '%s' "$SMB_PASSWORD" | wc -c)" -le 128 ] || fail 'Use an SMB password of 12 to 128 bytes.' 
+    if [ -n "$SSH_PUBLIC_KEY" ]; then
+        case "$SSH_PUBLIC_KEY" in 'ssh-ed25519 '*|'ssh-rsa '*|'ecdsa-sha2-nistp256 '*) ;; *) fail 'Expected one supported SSH public key.' ;; esac
+        keyfile=$(mktemp)
+        printf '%s\n' "$SSH_PUBLIC_KEY" > "$keyfile"
+        if ! ssh-keygen -lf "$keyfile" >/dev/null 2>&1; then
+            rm -f "$keyfile"
+            fail 'Invalid SSH public key.'
+        fi
+        rm -f "$keyfile"
+    fi
+}
+
+import_config() {
+    [ -t 0 ] || fail 'Use a serial or SSH terminal for private import.'
+    target=/root/zeronas-private.conf
+    [ ! -L "$target" ] || fail 'Unexpected private config symlink.'
+    [ ! -e "$target" ] || [ -f "$target" ] || fail 'Unexpected private config path.'
+    saved_tty=$(stty -g) || fail 'Cannot read terminal settings.'
+    temp=$(mktemp /root/.zeronas-private.XXXXXX)
+    trap 'stty "$saved_tty" 2>/dev/null || :; rm -f "$temp"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    stty -echo || fail 'Cannot disable terminal echo.'
+    echo 'Paste the private config now, including final newline, then press Ctrl-D.'
+    cat > "$temp"
+    stty "$saved_tty"
+    printf '\n'
+    load_config "$temp"
+    mv -f "$temp" "$target"
+    echo 'Private config installed, mode 0600. No values displayed.'
+}
+
+wifi() {
+    printf '%s\n%s\n' "$WIFI_SSID" "$WIFI_PSK" | zeronas-wifi-setup "$WIFI_COUNTRY" --psk-stdin
+    systemctl enable --now wpa_supplicant@wlan0.service
+    systemctl restart wpa_supplicant@wlan0.service
+    networkctl reload
+    networkctl reconfigure wlan0
+    echo 'Waiting for DHCP IPv4 address (up to 60 seconds)...'
+    n=0
+    until ip -4 addr show dev wlan0 scope global | grep -q 'inet '; do
+        [ "$n" -lt 60 ] || fail 'No DHCP IPv4 address; inspect Wi-Fi and networkd.'
+        sleep 1
+        n=$((n + 1))
+    done
+    echo 'Wi-Fi configured. Run zeronas-admin status.'
+}
+
+ssh_setup() {
+    [ -n "$SSH_PUBLIC_KEY" ] || { echo 'No SSH public key requested.'; return; }
+    [ ! -L /root/.ssh ] && [ ! -L /root/.ssh/authorized_keys ] || fail 'Unexpected SSH path symlink.'
+    mkdir -p -m 0700 /root/.ssh
+    chmod 0700 /root/.ssh
+    keys=/root/.ssh/authorized_keys
+    [ ! -e "$keys" ] || [ -f "$keys" ] || fail 'Unexpected authorized_keys file.'
+    touch "$keys"
+    chmod 0600 "$keys"
+    if ! grep -Fxq -- "$SSH_PUBLIC_KEY" "$keys"; then
+        # A leading newline avoids corrupting an existing unterminated key.
+        printf '\n%s\n' "$SSH_PUBLIC_KEY" >> "$keys"
+    fi
+    echo 'SSH public key installed; existing keys retained.'
+}
+
+mounted() {
+    awk '$5 == "/srv/nas" {found=1} END {exit !found}' /proc/self/mountinfo
+}
+verify_volume() {
+    dev=$(readlink -f "/dev/disk/by-uuid/$1") || fail 'Configured volume absent.'
+    [ -b "$dev" ] || fail 'Configured volume absent.'
+    [ "$(blkid -s UUID -o value "$dev")" = "$1" ] && [ "$(blkid -s TYPE -o value "$dev")" = ext4 ] || fail 'Wrong storage volume.'
+    zeronas-device usb "$dev" || fail 'Expected USB storage.'
+    devnum=$(cat "/sys/class/block/${dev##*/}/dev")
+    awk -v d="$devnum" '$5 == "/srv/nas" && $3 == d {
+        for (i=6;i<=NF;i++) if ($i=="-" && $(i+1)=="ext4") ok=1
+    } END {exit !ok}' /proc/self/mountinfo || fail 'Expected USB volume not mounted.'
+}
+storage() {
+    current=$(zeronas-device configured-uuid < /etc/fstab) || current=
+    if [ "$current" != "$STORAGE_UUID" ]; then
+        [ -z "$current" ] || fail 'Different volume configured; use manual storage procedure to change it.'
+        zeronas-storage configure "$STORAGE_UUID"
+    fi
+    [ "$(zeronas-device hotplug-uuid < /etc/fstab)" = "$STORAGE_UUID" ] ||
+        fail 'Managed storage policy is outdated; use manual procedure.'
+    systemctl start srv-nas.mount
+    verify_volume "$STORAGE_UUID"
+    echo 'Expected USB volume mounted.'
+}
+smb() {
+    current=$(zeronas-device configured-uuid < /etc/fstab) || fail 'Configure storage first.'
+    [ "$current" = "$STORAGE_UUID" ] || fail 'Configured UUID differs.'
+    verify_volume "$STORAGE_UUID"
+    if zeronas-samba check >/dev/null 2>&1; then
+        echo 'SMB already provisioned; existing password retained.'
+    else
+        # Never reset an existing passdb automatically if checks failed.
+        [ ! -e /etc/zeronas/samba/private/passdb.tdb ] || fail 'Existing SMB database needs manual inspection.'
+        printf '%s\n%s\n' "$SMB_PASSWORD" "$SMB_PASSWORD" | zeronas-samba setup-stdin
+    fi
+    zeronas-samba check
+    systemctl enable --now zeronas-smb.service
+    systemctl is-active --quiet zeronas-smb.service || fail 'SMB did not start.'
+}
+status() {
+    echo '=== System ==='
+    cat /etc/os-release
+    systemctl is-system-running || :
+    systemctl --failed --no-pager
+    echo '=== Storage ==='
+    lsblk -f
+    systemctl is-active srv-nas.mount || :
+    if mounted; then
+        grep ' /srv/nas ' /proc/mounts
+        df -h /srv/nas
+    else
+        echo 'NAS volume not mounted; no NAS capacity reported.'
+        ls -ld /srv/nas
+    fi
+    echo '=== Samba ==='
+    smbd --version
+    systemctl is-enabled zeronas-smb.service || :
+    systemctl is-active zeronas-smb.service || :
+    ss -lntp | grep ':445 ' || echo 'No SMB listener.'
+    echo '=== Network ==='
+    ip -4 addr show wlan0
+    ip route
+    echo '=== Memory ==='
+    free
+}
+diagnostics() {
+    status
+    echo '=== Logs (may include local identifiers; redact before sharing) ==='
+    for unit in srv-nas.mount zeronas-smb.service 'zeronas-hotplug@*.service' wpa_supplicant@wlan0.service systemd-networkd.service; do
+        journalctl -b -u "$unit" -n 40 --no-pager || :
+    done
+    lsusb
+    dmesg | grep -Ei 'usb|scsi|sd[a-z]|ext4' | tail -80
+}
+start() {
+    current=$(zeronas-device configured-uuid < /etc/fstab) || fail 'No managed UUID.'
+    systemctl start srv-nas.mount
+    verify_volume "$current"
+    if systemctl is-enabled --quiet zeronas-smb.service; then
+        zeronas-samba check
+        systemctl start zeronas-smb.service
+    fi
+}
+stop() {
+    echo 'Close SMB clients before calling this command.'
+    sync
+    systemctl stop srv-nas.mount
+    [ "$(systemctl is-active srv-nas.mount || :)" = inactive ] || fail 'Mount unit is not inactive.'
+    [ "$(systemctl is-active zeronas-smb.service || :)" = inactive ] || fail 'SMB unit is not inactive.'
+    if mounted; then fail 'Volume remains mounted; DO NOT unplug.'; fi
+    listeners=$(ss -lntp) || fail 'Cannot verify listeners.'
+    if printf '%s\n' "$listeners" | grep -q ':445 '; then fail 'SMB listener remains; DO NOT unplug.'; fi
+    [ -d /srv/nas ] && [ ! -L /srv/nas ] && [ "$(stat -c '%a' /srv/nas)" = 0 ] &&
+        [ -z "$(ls -A /srv/nas)" ] || fail 'Unexpected underlying mountpoint; inspect before unplugging.'
+    echo 'Mount and SMB stopped. USB can now be disconnected.'
+}
+
+case "$action" in
+    validate-config|provision|wifi|ssh|storage|smb)
+        [ "$#" -le 1 ] || usage
+        if [ "$action" != validate-config ]; then [ "$(id -u)" -eq 0 ] || fail 'Root required.'; fi
+        load_config "${1:-/root/zeronas-private.conf}"
+        case "$action" in
+            validate-config) echo 'Private config: valid (values not displayed).' ;;
+            provision) storage; ssh_setup; wifi; smb ;;
+            wifi) wifi ;;
+            ssh) ssh_setup ;;
+            storage) storage ;;
+            smb) smb ;;
+        esac ;;
+    import-config|status|diagnostics|fingerprints|start|stop|network-test)
+        [ "$#" -eq 0 ] || usage
+        [ "$(id -u)" -eq 0 ] || fail 'Root required.'
+        case "$action" in
+            import-config) import_config ;;
+            status) status ;;
+            diagnostics) diagnostics ;;
+            fingerprints)
+                for key in /etc/ssh/ssh_host_*_key.pub; do
+                    [ ! -f "$key" ] || ssh-keygen -lf "$key"
+                done ;;
+            start) start ;;
+            stop) stop ;;
+            network-test) exec iperf3 -s ;;
+        esac ;;
+    *) usage ;;
+esac
