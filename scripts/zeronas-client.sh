@@ -8,6 +8,7 @@ action=$1
 host=$2
 case "$host" in ''|-*|*[!0-9A-Za-z.-]*) usage ;; esac
 share="//$host/data"
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 # No inherited password variables, especially for the negative access check.
 unset PASSWD PASSWD_FILE PASSWD_FD password
 prompt_password() {
@@ -18,9 +19,9 @@ prompt_password() {
     trap 'unset password' EXIT
 }
 smb_auth() {
-    # smbclient reads the password from an inherited pipe. Only the FD number
-    # is exported; the secret is not in argv, the environment or a file.
-    printf '%s\n' "$password" | PASSWD_FD=3 smbclient "$@" 3<&0
+    # Anonymous memfd is reopenable; Samba may read credentials several
+    # times. No named password file or password in argv/environment.
+    printf '%s\n' "$password" | python3 "$script_dir/smbclient-private.py" "$@"
 }
 case "$action" in
     ssh)
