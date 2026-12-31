@@ -59,7 +59,10 @@ bitbake mc:zeronas:zeronas-image
 ```
 
 The ZeroNAS distro enables PAM; the developer confirmed the pinned
-Samba 4.23.11 recipe is now available. The development image installs the
+Samba 4.23.11 recipe is available. The 0.3.0-dev candidate overrides the
+effective source versions to Samba 4.23.15 and talloc 2.6.0 only for ZeroNAS.
+Follow the [security update validation steps](security-update.md) before building.
+The development image installs the
 standalone SMB integration, disabled until explicitly provisioned. See
 [samba.md](samba.md), including the outstanding security update requirement.
 Verify all package providers, image size, boot, Wi-Fi and SSH on the target.

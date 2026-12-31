@@ -5,10 +5,10 @@ The developer validated authenticated transfers, reboot persistence and safe
 boot without the external disk on the rebuilt image. Mounted-device loss,
 graceful unmount, recovery after reconnection and explicit negative access
 matrix tests remain outstanding. Samba must remain disabled until explicit
-provisioning. The development build uses the pinned 4.23.11
-recipe; upstream subsequently issued security fixes in 4.23.14. Audit
-backports or update to a supported patched version before production use
-or exposing any real data. Only test on an isolated trusted development
+provisioning. The earlier development build used the pinned 4.23.11
+recipe. The 0.3.0-dev candidate updates Samba to 4.23.15 and talloc to
+2.6.0 using distro-specific appends; see [security update](security-update.md).
+The update still requires BitBake and target validation before exposing real data. Only test on an isolated trusted development
 network. See https://www.samba.org/samba/security/.
 
 ## Build and inspect

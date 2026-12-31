@@ -4,15 +4,15 @@ ZERONAS OPERATOR GUIDE
 Location: /usr/share/zeronas/README
 View: cat /usr/share/zeronas/README
 
-For the original Raspberry Pi Zero W development image (0.2.x-dev).
+For the original Raspberry Pi Zero W development images (0.2.x/0.3.x).
 Run target commands as root, preferably on the 3.3 V serial console when
 changing network settings. Serial: 115200 baud, 8N1. Laptop commands are
 explicitly labelled. Replace placeholders before running commands. Do not
 paste the entire document as a script: commands belong to separate tasks.
 
 Use a trusted, isolated development network and disposable test data. The
-pinned Samba security update requirement remains outstanding. Do not forward
-SMB or SSH ports to the Internet. Keep backups off the NAS; one disk is not
+Samba security update candidate requires build and target validation.
+Do not forward SMB or SSH ports to the Internet. Keep backups off the NAS; one disk is not
 redundancy. Do not disconnect storage while mounted. No disk-formatting
 commands are provided. Do not publish passwords, private keys, derived Wi-Fi
 PSKs, Samba databases or unredacted diagnostic logs.
