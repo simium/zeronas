@@ -140,3 +140,26 @@ The runtime directory mode warnings did not prevent direct authenticated
 access. This is a functional prototype result, not validation of a rebuilt
 PR #4 image. Reboot persistence, failure lifecycle, throughput and the full
 PR #4 recipe build and target validation are still pending.
+
+### SMB throughput and integrity (2026-12-31)
+
+Same manually patched PR #3 image, Pi Zero W v1.1, SanDisk Cruzer Facet
+32 GB ext4 USB drive, and ThinkPad client via the local Wi-Fi network.
+One 128 MiB (134217728-byte) random payload was uploaded and downloaded
+using authenticated smbclient sessions.
+
+| Direction | Client-reported rate | Approximate MiB/s |
+| --- | ---: | ---: |
+| Upload | 3895.0 kB/s (client displayed kb/s) | 3.80 |
+| Download | 3568.0 KiloBytes/sec | 3.48 |
+
+Approximate conversion assumes the customary 1024-byte units in the SMB
+client output. No repeated runs, cache flush, or CPU utilization readings
+were reported. These are end-to-end transfer rates, not sustained physical
+disk rates. Both files had SHA-256
+`df40f194b1dca7ff421b374acdbd8b99bcb658d3de278157d54c68d9d7652900`;
+`cmp` also returned success and printed `Integrity: PASS`. Remote test file
+cleanup was requested with smbclient del; no error was reported.
+
+PR #4 clean build, fresh-image verification and reboot/failure lifecycle
+validation remain pending.
