@@ -122,3 +122,8 @@ PATH, and gives Samba state directory mode 0755 while keeping private
 credentials mode 0700. These fixes have host tests but have not yet been
 built or run on target. Authenticated transfers and failure lifecycle
 tests remain pending.
+A temporary on-device fix to the device number check allowed setup to
+reach runtime directory creation, where the minimal image reported
+`install: not found`. The hotfix now uses mkdir and chmod instead, keeping
+mode 0700 and rejecting a runtime-directory symlink. The revised setup
+has not yet been validated on target.

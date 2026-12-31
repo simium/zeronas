@@ -85,7 +85,9 @@ if [ "$action" = setup ]; then
     # The runtime directory is otherwise created by the service; utilities
     # may need it before service startup. Neither passwords nor hashes go to
     # stdout or command arguments.
-    install -d -m 0700 /run/zeronas-samba
+    [ ! -L /run/zeronas-samba ] || fail "Unexpected runtime directory symlink."
+    mkdir -p -m 0700 /run/zeronas-samba
+    chmod 0700 /run/zeronas-samba
     testparm -s "$config" >/dev/null || fail "Invalid Samba configuration."
     echo "Set the SMB password for nas:"
     smbpasswd -c "$config" -a nas || fail "SMB password provisioning failed."

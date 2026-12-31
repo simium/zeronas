@@ -60,6 +60,13 @@ class SambaTests(unittest.TestCase):
         self.assertIn("ln -s /dev/null", recipe)
         self.assertIn("--shell /bin/false", recipe)
 
+    def test_setup_runtime_directory_without_install(self):
+        script = SCRIPT.read_text()
+        self.assertNotIn("install -d", script)
+        self.assertIn('[ ! -L /run/zeronas-samba ]', script)
+        self.assertIn("mkdir -p -m 0700 /run/zeronas-samba", script)
+        self.assertIn("chmod 0700 /run/zeronas-samba", script)
+
     def test_setup_creation_relative(self):
         script = SCRIPT.read_text()
         self.assertIn("cd /srv/nas", script)
