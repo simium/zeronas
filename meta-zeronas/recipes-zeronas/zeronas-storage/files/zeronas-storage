@@ -28,7 +28,7 @@ render() {
         { print }
         END {
             if (conflict) exit 1
-            print "UUID=" uuid " /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s 0 2 # zeronas-managed"
+            print "UUID=" uuid " /srv/nas ext4 defaults,noatime,nofail,x-systemd.device-timeout=60s,x-systemd.device-bound 0 2 # zeronas-managed"
         }
     '
 }

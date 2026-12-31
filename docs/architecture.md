@@ -11,10 +11,13 @@ timeout failed during early userspace discovery. The underlying directory
 has mode 000 when unmounted. This is only defence in depth, not a guard
 against root processes.
 
-Before Samba can be enabled, its services must depend on and be ordered
-after the mount, validate the intended device, stop on mount loss, and never
-expose or write to the underlying microSD directory. Authentication is
-mandatory, guest access is disabled, and SMB is not exposed to the Internet.
+The candidate ZeroNAS SMB service is ordered after and bound to the mount,
+validates the intended device before starting and should stop on mount loss.
+The storage mount is explicitly bound to its block device. The data
+subdirectory is created only on the verified disk and the service must not
+expose or write to the underlying microSD directory. These remain target
+acceptance requirements. Authentication is mandatory, guest access is
+disabled, and SMB must not be exposed to the Internet.
 The runtime configuration tool writes a managed fstab entry after verifying
 the attached ext4 USB device; its target validation remains pending.
 A future hotplug design will use udev/systemd activation rather than polling.
