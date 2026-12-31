@@ -127,3 +127,16 @@ reach runtime directory creation, where the minimal image reported
 `install: not found`. The hotfix now uses mkdir and chmod instead, keeping
 mode 0700 and rejecting a runtime-directory symlink. The revised setup
 has not yet been validated on target.
+
+### First authenticated SMB transfer (2026-12-31)
+
+On the PR #3 image with temporary runtime patches for BusyBox device-number
+conversion and directory creation, the developer successfully provisioned the
+nas Samba user and enabled zeronas-smb.service. From a ThinkPad, smbclient
+listed the data and IPC$ shares (SMB1 disabled) and connected to the data
+share as nas. The developer reported that file transfer and integrity
+verification worked. Exact transfer times and checksums were not supplied.
+The runtime directory mode warnings did not prevent direct authenticated
+access. This is a functional prototype result, not validation of a rebuilt
+PR #4 image. Reboot persistence, failure lifecycle, throughput and the full
+PR #4 recipe build and target validation are still pending.
