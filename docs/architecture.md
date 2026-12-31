@@ -19,7 +19,7 @@ expose or write to the underlying microSD directory. These remain target
 acceptance requirements. Authentication is mandatory, guest access is
 disabled, and SMB must not be exposed to the Internet.
 The runtime configuration tool writes a managed fstab entry after verifying
-the attached ext4 USB device; its target validation remains pending.
+the attached ext4 device and its physical USB sysfs ancestry; its target validation remains pending.
 A future hotplug design will use udev/systemd activation rather than polling.
 
 Use one separate build multiconfig and share existing downloads and sstate.

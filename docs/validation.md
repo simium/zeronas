@@ -100,3 +100,66 @@ systemd and PAM enabled by the distro. Stock systemd services in samba-base
 are nmb.service, smb.service and samba-bgqd.service; winbind and ctdb have
 their own packages. The new package and service lifecycle are not yet built
 or tested on target. See the Samba-specific acceptance tests.
+
+
+## PR #3 image runtime findings and PR #4 hotfix
+
+The Samba-enabled image built (5,542 tasks, 5,083 reused) and booted.
+No systemd units failed; Samba 4.23.11 reported its version, stock smb/nmb
+services were masked, and zeronas-smb.service was disabled before setup as
+intended. Rootfs usage was 210.4 MiB and available RAM about 364 MiB at idle.
+Initial USB provisioning failed because the partition was not identified
+through udev ID_BUS. Subsequently the intended USB volume was mounted,
+its old marker file was readable, and testparm parsed the share config.
+testparm warned about missing runtime directories before provisioning and
+state-directory mode. Samba setup stopped at the device-number guard:
+mountinfo and sysfs both reported 8:1, and BusyBox stat reported filesystem
+device number 2049 but returned the literal r for the unsupported %r format.
+
+The hotfix replaces the GNU-only conversion with Linux device-number
+encoding and verifies actual sysfs USB ancestry, resolves smbd through
+PATH, and gives Samba state directory mode 0755 while keeping private
+credentials mode 0700. These fixes have host tests but have not yet been
+built or run on target. Authenticated transfers and failure lifecycle
+tests remain pending.
+A temporary on-device fix to the device number check allowed setup to
+reach runtime directory creation, where the minimal image reported
+`install: not found`. The hotfix now uses mkdir and chmod instead, keeping
+mode 0700 and rejecting a runtime-directory symlink. The revised setup
+has not yet been validated on target.
+
+### First authenticated SMB transfer (2026-12-31)
+
+On the PR #3 image with temporary runtime patches for BusyBox device-number
+conversion and directory creation, the developer successfully provisioned the
+nas Samba user and enabled zeronas-smb.service. From a ThinkPad, smbclient
+listed the data and IPC$ shares (SMB1 disabled) and connected to the data
+share as nas. The developer reported that file transfer and integrity
+verification worked. Exact transfer times and checksums were not supplied.
+The runtime directory mode warnings did not prevent direct authenticated
+access. This is a functional prototype result, not validation of a rebuilt
+PR #4 image. Reboot persistence, failure lifecycle, throughput and the full
+PR #4 recipe build and target validation are still pending.
+
+### SMB throughput and integrity (2026-12-31)
+
+Same manually patched PR #3 image, Pi Zero W v1.1, SanDisk Cruzer Facet
+32 GB ext4 USB drive, and ThinkPad client via the local Wi-Fi network.
+One 128 MiB (134217728-byte) random payload was uploaded and downloaded
+using authenticated smbclient sessions.
+
+| Direction | Client-reported rate | Approximate MiB/s |
+| --- | ---: | ---: |
+| Upload | 3895.0 kB/s (client displayed kb/s) | 3.80 |
+| Download | 3568.0 KiloBytes/sec | 3.48 |
+
+Approximate conversion assumes the customary 1024-byte units in the SMB
+client output. No repeated runs, cache flush, or CPU utilization readings
+were reported. These are end-to-end transfer rates, not sustained physical
+disk rates. Both files had SHA-256
+`df40f194b1dca7ff421b374acdbd8b99bcb658d3de278157d54c68d9d7652900`;
+`cmp` also returned success and printed `Integrity: PASS`. Remote test file
+cleanup was requested with smbclient del; no error was reported.
+
+PR #4 clean build, fresh-image verification and reboot/failure lifecycle
+validation remain pending.

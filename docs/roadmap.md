@@ -9,4 +9,7 @@
 5. Network and SMB benchmarks, disk health monitoring, backup workflow.
 6. Lightweight administration interface and production HDD validation.
 
+PR #4 addresses runtime compatibility issues found during initial Samba setup;
+automatic hotplug activation remains a separate future milestone.
+
 No future milestone is considered complete until supported by actual tests.

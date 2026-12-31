@@ -9,8 +9,9 @@ ConditionPathIsMountPoint=/srv/nas
 Type=simple
 RuntimeDirectory=zeronas-samba
 RuntimeDirectoryMode=0700
-ExecStartPre=/usr/sbin/zeronas-samba check
-ExecStart=/usr/sbin/smbd --foreground --no-process-group --configfile=/etc/zeronas/smb.conf
+Environment=PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ExecStartPre=/usr/bin/env zeronas-samba check
+ExecStart=/usr/bin/env zeronas-samba serve
 KillMode=control-group
 
 [Install]

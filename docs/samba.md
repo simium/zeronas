@@ -1,6 +1,6 @@
 # Authenticated SMB sharing
 
-PR #3 is a candidate integration for the pinned Wrynose Samba recipe. The
+PR #3 and its compatibility hotfix are a candidate integration for the pinned Wrynose Samba recipe. The
 new packages, Samba configuration parsing, actual transfers and mount-loss
 behaviour have not been tested on target. Samba must remain disabled until
 explicit provisioning. The development build uses the pinned 4.23.11

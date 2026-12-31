@@ -53,12 +53,19 @@ class SambaTests(unittest.TestCase):
         self.assertIn("srv-nas.mount", unit["Unit"]["BindsTo"].split())
         self.assertIn("srv-nas.mount", unit["Unit"]["After"].split())
         self.assertEqual(unit["Unit"]["ConditionPathIsMountPoint"], "/srv/nas")
-        self.assertEqual(unit["Service"]["ExecStartPre"], "/usr/sbin/zeronas-samba check")
+        self.assertEqual(unit["Service"]["ExecStartPre"], "/usr/bin/env zeronas-samba check")
         self.assertEqual(unit["Install"]["WantedBy"], "srv-nas.mount")
         recipe = (FILES.parent / "zeronas-samba_0.1.bb").read_text()
         self.assertIn('SYSTEMD_AUTO_ENABLE:${PN} = "disable"', recipe)
         self.assertIn("ln -s /dev/null", recipe)
         self.assertIn("--shell /bin/false", recipe)
+
+    def test_setup_runtime_directory_without_install(self):
+        script = SCRIPT.read_text()
+        self.assertNotIn("install -d", script)
+        self.assertIn('[ ! -L /run/zeronas-samba ]', script)
+        self.assertIn("mkdir -p -m 0700 /run/zeronas-samba", script)
+        self.assertIn("chmod 0700 /run/zeronas-samba", script)
 
     def test_setup_creation_relative(self):
         script = SCRIPT.read_text()
